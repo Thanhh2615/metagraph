@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "revision": "0.1.0",
+  "files": [
+    "account.json",
+    "feed.json"
+  ]
+}

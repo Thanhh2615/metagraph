@@ -1,0 +1,96 @@
+{
+  "name": "metagraph",
+  "version": "0.1.0",
+  "description": "Modular GraphQL/Relay and session automation SDK with declarative operation manifests and live self-healing",
+  "keywords": [
+    "graphql",
+    "relay",
+    "persisted-queries",
+    "operation-registry",
+    "automation",
+    "typescript",
+    "sdk",
+    "ndjson"
+  ],
+  "author": "MetaGraph Contributors",
+  "homepage": "https://github.com/Thanhh2615/metagraph#readme",
+  "bugs": {
+    "url": "https://github.com/Thanhh2615/metagraph/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Thanhh2615/metagraph.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./cli": {
+      "import": "./dist/cli/index.js"
+    }
+  },
+  "bin": {
+    "metagraph": "./dist/cli/index.js"
+  },
+  "files": [
+    "dist",
+    "registry"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint src test"
+  },
+  "dependencies": {
+    "axios": "^1.7.9",
+    "form-data": "^4.0.1",
+    "https-proxy-agent": "^7.0.6",
+    "socks-proxy-agent": "^8.0.5"
+  },
+  "peerDependencies": {
+    "ffmpeg-static": ">=5.0.0",
+    "fluent-ffmpeg": ">=2.1.0",
+    "libsignal": ">=2.0.0",
+    "ws": ">=8.0.0"
+  },
+  "peerDependenciesMeta": {
+    "ffmpeg-static": {
+      "optional": true
+    },
+    "fluent-ffmpeg": {
+      "optional": true
+    },
+    "libsignal": {
+      "optional": true
+    },
+    "ws": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.16.0",
+    "@types/node": "^22.10.1",
+    "eslint": "^9.16.0",
+    "tsup": "^8.3.5",
+    "typescript": "^5.6.3",
+    "typescript-eslint": "^8.17.0",
+    "vitest": "^2.1.8"
+  }
+}

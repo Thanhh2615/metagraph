@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "revision": "0.1.0",
+  "domain": "feed",
+  "operations": {
+    "feed.listItems": {
+      "friendlyName": "FeedTimelinePaginationQuery",
+      "kind": "query",
+      "docId": "1000000000000010",
+      "fallbackDocIds": ["1000000000000011"],
+      "moduleHint": "FeedTimelinePaginationQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": { "count": 10 },
+      "responsePaths": ["data.node.feed", "data.node_v2.feed"]
+    },
+    "feed.createItem": {
+      "friendlyName": "FeedComposerCreateMutation",
+      "kind": "mutation",
+      "docId": "1000000000000020",
+      "moduleHint": "FeedComposerCreateMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.story_create.story", "data.story_create"]
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "presets": {
+    "relay.core": {
+      "__relay_internal__pv__EnableIncrementalFeedrelayprovider": true,
+      "__relay_internal__pv__IsCompactLayoutrelayprovider": false,
+      "__relay_internal__pv__UseDeferredMediaEdgesrelayprovider": true
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "revision": "0.1.0",
+  "domain": "mobile",
+  "operations": {
+    "mobile.feedCreateItem": {
+      "friendlyName": "FeedComposerCreateMutation",
+      "kind": "mutation",
+      "clientDocId": "2000000000000001",
+      "channel": "mobile",
+      "transport": "http",
+      "responsePaths": ["data.story_create.story"]
+    }
+  }
+}

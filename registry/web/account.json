@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "revision": "0.1.0",
+  "domain": "account",
+  "operations": {
+    "account.viewerProfile": {
+      "friendlyName": "ViewerProfileHeaderQuery",
+      "kind": "query",
+      "docId": "1000000000000001",
+      "moduleHint": "ViewerProfileHeaderQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.viewer.actor", "data.viewer"]
+    },
+    "account.updateBio": {
+      "friendlyName": "ViewerProfileUpdateBioMutation",
+      "kind": "mutation",
+      "docId": "1000000000000002",
+      "moduleHint": "ViewerProfileUpdateBioMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.profile_bio_update.profile"]
+    }
+  }
+}
