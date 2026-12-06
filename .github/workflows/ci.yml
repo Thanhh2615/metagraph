@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Lint
+        run: pnpm run lint
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Validate bundled registry
+        run: node dist/cli/index.js validate ./registry
+
+      - name: Smoke test ESM and CJS bundles
+        run: |
+          node --input-type=module -e "import { createMetaGraph } from './dist/index.js'; const c = await createMetaGraph(); console.log('ESM_OK', c.registry.listKeys().length);"
+          node --input-type=commonjs -e "const { createMetaGraph } = require('./dist/index.cjs'); createMetaGraph().then(c => console.log('CJS_OK', c.registry.listKeys().length));"
