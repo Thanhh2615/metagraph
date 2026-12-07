@@ -31,7 +31,14 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/core/**/*.ts', 'src/registry/**/*.ts', 'src/domains/**/*.ts', 'src/index.ts'],
+    files: [
+      'src/core/**/*.ts',
+      'src/registry/**/*.ts',
+      'src/domains/**/*.ts',
+      'src/mobile/**/*.ts',
+      'src/e2ee/**/*.ts',
+      'src/index.ts',
+    ],
     rules: {
       'no-console': 'error',
     },

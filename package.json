@@ -1,6 +1,6 @@
 {
   "name": "metagraph",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Modular GraphQL/Relay and session automation SDK with declarative operation manifests and live self-healing",
   "keywords": [
     "graphql",
@@ -38,6 +38,26 @@
       "require": {
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
+      }
+    },
+    "./mobile": {
+      "import": {
+        "types": "./dist/mobile/index.d.ts",
+        "default": "./dist/mobile/index.js"
+      },
+      "require": {
+        "types": "./dist/mobile/index.d.cts",
+        "default": "./dist/mobile/index.cjs"
+      }
+    },
+    "./e2ee": {
+      "import": {
+        "types": "./dist/e2ee/index.d.ts",
+        "default": "./dist/e2ee/index.js"
+      },
+      "require": {
+        "types": "./dist/e2ee/index.d.cts",
+        "default": "./dist/e2ee/index.cjs"
       }
     },
     "./cli": {

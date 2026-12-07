@@ -1,0 +1,7 @@
+[
+  { "countrySimBrands": null, "brand": "PixelLabs", "model": "PL-701" },
+  { "countrySimBrands": ["NorthTel", "ClearWave"], "brand": "Aurora", "model": "AR-120X" },
+  { "countrySimBrands": null, "brand": "Vertex", "model": "VX-900" },
+  { "countrySimBrands": ["MetroNet"], "brand": "Solstice", "model": "SL-50G" },
+  { "countrySimBrands": null, "brand": "Horizon", "model": "HZ-310" }
+]

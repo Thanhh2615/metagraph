@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "0.1.0",
+  "revision": "0.2.0",
   "domain": "mobile",
   "operations": {
     "mobile.feedCreateItem": {
@@ -10,6 +10,75 @@
       "channel": "mobile",
       "transport": "http",
       "responsePaths": ["data.story_create.story"]
+    },
+    "mobile.loginScreen": {
+      "friendlyName": "MobileLoginScreenQuery",
+      "kind": "query",
+      "clientDocId": "2000000000001001",
+      "channel": "mobile",
+      "transport": "http",
+      "callerClass": "graphservice"
+    },
+    "mobile.verifyTwoFactor": {
+      "friendlyName": "MobileVerifyTwoFactorQuery",
+      "kind": "query",
+      "clientDocId": "2000000000001002",
+      "channel": "mobile",
+      "transport": "http",
+      "callerClass": "graphservice"
+    },
+    "mobile.createPost": {
+      "friendlyName": "MobileCreatePostMutation",
+      "kind": "mutation",
+      "clientDocId": "2000000000001003",
+      "channel": "mobile",
+      "transport": "http",
+      "callerClass": "graphservice",
+      "responsePaths": ["data.story_create.story", "data.story_create.story_id"]
+    },
+    "mobile.sendFriendRequest": {
+      "friendlyName": "MobileSendFriendRequestMutation",
+      "kind": "mutation",
+      "docId": "2000000000001004",
+      "channel": "mobile",
+      "transport": "http",
+      "callerClass": "graphservice",
+      "responsePaths": ["data.friend_request_send.friend_requestees"]
+    },
+    "mobile.getCurrentUser": {
+      "friendlyName": "MobileGetCurrentUserQuery",
+      "kind": "query",
+      "clientDocId": "2000000000001005",
+      "channel": "mobile",
+      "transport": "http",
+      "callerClass": "graphservice",
+      "responsePaths": ["data.viewer", "data.me"]
+    },
+    "mobile.getSessionCookies": {
+      "friendlyName": "MobileGetSessionCookiesQuery",
+      "kind": "query",
+      "clientDocId": "2000000000001006",
+      "channel": "mobile",
+      "transport": "http",
+      "callerClass": "graphservice",
+      "responsePaths": ["data.native_templates_async.native_template_bundles"]
+    },
+    "mobile.switchProfile": {
+      "friendlyName": "MobileSwitchProfileQuery",
+      "kind": "query",
+      "clientDocId": "2000000000001007",
+      "channel": "mobile",
+      "transport": "http",
+      "callerClass": "graphservice"
+    },
+    "mobile.getRankerSprouts": {
+      "friendlyName": "MobileGetRankerSproutsQuery",
+      "kind": "query",
+      "clientDocId": "2000000000001008",
+      "channel": "mobile",
+      "transport": "http",
+      "callerClass": "graphservice",
+      "responsePaths": ["data.sprouts_surfaces.ranker_request_id"]
     }
   }
 }

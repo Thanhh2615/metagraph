@@ -73,6 +73,8 @@ describe('package hygiene and bundled registry integrity', () => {
         relPath.startsWith('src/core/') ||
         relPath.startsWith('src/registry/') ||
         relPath.startsWith('src/domains/') ||
+        relPath.startsWith('src/mobile/') ||
+        relPath.startsWith('src/e2ee/') ||
         relPath === 'src/index.ts'
       ) {
         consoleViolations.push(...findLineMatches(content, /\bconsole\.log\s*\(/, relPath));
