@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- **License:** Changed project license from `MIT` to `AGPL-3.0-only` ([LICENSE](LICENSE)) with dual commercial licensing option via maintainer contact; prior tagged releases (`v0.1.0`, `v0.2.0`) remain licensed under `MIT`.
+
 ## [0.2.0] - 2026-12-07
 
 ### Added
@@ -28,5 +33,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Core Utilities:** Runtime type guards, abortable jittered retry, keyed `SingleFlight`, shared `raceWithAbort`, RFC 6238 TOTP generator, and lightweight media MIME lookup table.
 - **Packaging, CI/Release & Documentation:** Dual ESM + CJS build (`tsup`) with separate `.d.ts` / `.d.cts` conditional exports, standalone example `registry/`, GitHub Actions CI & Release workflows (tarball + `SHA256SUMS.txt`), and structured documentation suite (`README.md`, `docs/README.md`, getting started, wire profile, registry & discovery, transports & sessions, error handling, API reference, CLI reference, and architecture).
 
+[Unreleased]: https://github.com/Thanhh2615/metagraph/compare/v0.2.0...HEAD
 [0.2.0]: https://github.com/Thanhh2615/metagraph/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Thanhh2615/metagraph/releases/tag/v0.1.0

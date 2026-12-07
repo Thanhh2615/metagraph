@@ -11,7 +11,7 @@
   <a href="docs/api-reference.md"><img src="https://img.shields.io/badge/TypeScript-Strict-3178c6?style=flat-square&labelColor=141414" alt="Strict TypeScript" /></a>
   <a href="#package-exports"><img src="https://img.shields.io/badge/Module-ESM%20%2B%20CJS-a78bfa?style=flat-square&labelColor=141414" alt="ESM and CJS" /></a>
   <a href="#package-exports"><img src="https://img.shields.io/badge/Deps-4%20Core-38bdf8?style=flat-square&labelColor=141414" alt="4 Core Dependencies" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-e6e6e6?style=flat-square&labelColor=141414" alt="MIT License" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-e6e6e6?style=flat-square&labelColor=141414" alt="AGPL-3.0 License" /></a>
 </p>
 
 <p align="center">
@@ -268,4 +268,6 @@ pnpm run build       # Dual ESM/CJS bundle, .d.ts/.d.cts declarations, and CLI b
 
 MetaGraph follows [Semantic Versioning](https://semver.org/). While in `0.x`, minor versions may introduce breaking API changes documented in [CHANGELOG.md](CHANGELOG.md).
 
-[Changelog](CHANGELOG.md) &middot; [Contributing](CONTRIBUTING.md) &middot; [Security Policy](SECURITY.md) &middot; [License (MIT)](LICENSE)
+**License:** MetaGraph is licensed under the **GNU Affero General Public License v3.0 (`AGPL-3.0-only`)** — see [LICENSE](LICENSE) *(earlier releases `<= v0.2.0` remain under MIT)*. Commercial licensing for proprietary or closed-source network services is available by contacting the maintainer via [GitHub](https://github.com/Thanhh2615/metagraph/issues).
+
+[Changelog](CHANGELOG.md) &middot; [Contributing](CONTRIBUTING.md) &middot; [Security Policy](SECURITY.md) &middot; [License (AGPL-3.0)](LICENSE)
