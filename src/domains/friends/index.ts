@@ -27,7 +27,24 @@ import type {
   UnfriendOptions,
 } from './types.js';
 
-export type * from './types.js';
+export type {
+  AcceptFriendRequestOptions,
+  BirthdayWishResult,
+  FriendBirthdayEntry,
+  FriendEntry,
+  FriendMutationResult,
+  FriendRequestEntry,
+  FriendsPaginationOptions,
+  FriendSuggestionEntry,
+  FriendSuggestionsOptions,
+  FriendUnfollowOptions,
+  ListBirthdaysOptions,
+  ListFriendsOptions,
+  PostBirthdayWishInput,
+  SearchFriendsOptions,
+  SendFriendRequestOptions,
+  UnfriendOptions,
+} from './types.js';
 export {
   listFriends,
   searchFriendsByName,

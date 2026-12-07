@@ -61,7 +61,33 @@ import type {
   UpdateStoryPrivacyInput,
 } from './types.js';
 
-export type * from './types.js';
+export type {
+  ActivityBulkAction,
+  BackdatePostInput,
+  ComposerSuggestionItem,
+  FeedItem,
+  FeedListResult,
+  FeedSource,
+  FormattedPostPayload,
+  ListFeedInput,
+  MarketplaceListingKind,
+  MarketplaceSeenResult,
+  MarketplaceVehicleDetails,
+  PostDetail,
+  PostMessageInput,
+  PostPrivacy,
+  PublishBusinessPostInput,
+  PublishGroupPostInput,
+  PublishMarketplaceInput,
+  PublishPersonalPostInput,
+  PublishPostResult,
+  PublishReelInput,
+  PublishStoryInput,
+  ReelAffiliateInput,
+  ReelInfo,
+  RichPostMessageInput,
+  UpdateStoryPrivacyInput,
+} from './types.js';
 export {
   crossPostMarketplaceListing,
   extractPublishPostResult,

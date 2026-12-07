@@ -36,7 +36,34 @@ import {
   uploadVideo,
 } from './video-uploader.js';
 
-export type * from './types.js';
+export type {
+  CheckpointMediaUploadResult,
+  CopyrightPrecheckOptions,
+  CopyrightPrecheckResult,
+  DownloadedMedia,
+  DownloadMediaOptions,
+  MediaAttachment,
+  MediaFileGuardOptions,
+  MediaKind,
+  PhotoUploadTarget,
+  ResolveRedirectOptions,
+  SafeMediaFile,
+  UploadCheckpointMediaInput,
+  UploadedPhoto,
+  UploadedVideo,
+  UploadPhotoInput,
+  UploadVideoInput,
+  VideoReceiveOptions,
+  VideoTransferOptions,
+  VideoTransferProgress,
+  VideoTransferReceipt,
+  VideoUploadEntryPoint,
+  VideoUploadFrom,
+  VideoUploadKind,
+  VideoUploadSession,
+  VideoUploadSource,
+  VideoUploadStartOptions,
+} from './types.js';
 export { DEFAULT_MAX_MEDIA_BYTES, parseMediaCaptionSpec, readSafeMediaFile };
 export {
   toBusinessPhotoAttachments,

@@ -83,7 +83,21 @@ import type {
   UpdateGroupSettingsInput,
 } from './types.js';
 
-export type * from './types.js';
+export type {
+  AnswerGroupQuestionsOptions, ApprovePostByAuthorInput, CreateGroupInput, CreateGroupResult,
+  CrossGroupFeedItem, GroupAnonymousModeSetting, GroupDetailInfo, GroupDiscoverability,
+  GroupDiscussionContext, GroupFeedPageResult, GroupFeedSort, GroupInfoMode, GroupJoinState,
+  GroupMediaAttachmentInput, GroupMediaUploader, GroupMemberEntry, GroupMembershipQuestion,
+  GroupMembershipQuestionsResult, GroupMutationOutcome, GroupParticipantApprovalSetting,
+  GroupPendingJoinEntry, GroupPendingPostEntry, GroupPostApprovalModeSetting,
+  GroupPostEditApprovalSetting, GroupPrivacy, GroupQuestionAnswerInput, GroupRoleKind,
+  GroupSchedulePostMessage, GroupSearchResult, GroupSettingsUpdateOutcome,
+  GroupsPaginationOptions, GroupSuggestionEntry, GroupSummary, InviteGroupMembersOptions,
+  JoinGroupOptions, JoinGroupResult, ListGroupFeedOptions, ListGroupMembersOptions,
+  ListPendingGroupPostsOptions, ListProfileGroupsOptions, PendingPostTarget,
+  ScheduleGroupPostInput, ScheduleGroupPostResult, SearchGroupPostsOptions,
+  SearchGroupsByKeywordOptions, SearchGroupsByLocationOptions, UpdateGroupSettingsInput,
+} from './types.js';
 export {
   validateGroupIdentifier,
   normalizeGroupIdentifier,
