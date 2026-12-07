@@ -1,15 +1,21 @@
+import { DEFAULT_HTML_TOKEN_PATTERNS, DEFAULT_TOKEN_PATTERNS } from './default-patterns.js';
+
 /** Isolated wire-level endpoints, headers, form/cookie keys, and runtime symbols. */
 export interface WireProfile {
   readonly origins: {
     readonly web: string;
     readonly business: string;
     readonly graph: string;
+    readonly altGraph: string;
     readonly upload: string;
     readonly videoUpload: string;
     readonly edgeVideoUpload: string;
+    readonly graphVideo: string;
     readonly mobileGraph: string;
     readonly adsGraph: string;
     readonly realtimeSocket: string;
+    readonly e2eeRegister: string;
+    readonly mobileWeb: string;
   };
   readonly paths: {
     readonly graphql: string;
@@ -19,6 +25,19 @@ export interface WireProfile {
     readonly commentUpload: string;
     readonly switchProfile: string;
     readonly bootloader: string;
+    readonly videoUploadStart: string;
+    readonly videoUploadReceive: string;
+    readonly videoUploadTransferPrefix: string;
+    readonly checkpointMediaUploadPrefix: string;
+    readonly accountNameChange: string;
+    readonly accountIdentify: string;
+    readonly businessCreate: string;
+    readonly pageSwitchFallback: string;
+    readonly liveViewHeartbeat: string;
+    readonly passwordReauth: string;
+    readonly adsLibrary: string;
+    readonly loginIdentify: string;
+    readonly recoverInitiate: string;
   };
   readonly headers: {
     readonly friendlyName: string;
@@ -60,6 +79,10 @@ export interface WireProfile {
     readonly businessId: string;
     readonly analyticsTags: string;
     readonly qplFlowIds: string;
+    readonly videoChunkField: string;
+    readonly photoIdField: string;
+    readonly waterfallApp: string;
+    readonly passwordPrefix: string;
   };
   readonly cookies: {
     readonly userId: string;
@@ -99,6 +122,10 @@ export interface WireProfile {
     readonly hasteSession: readonly RegExp[];
     readonly hsi: readonly RegExp[];
   };
+  readonly tokenPatterns: {
+    readonly businessAccessToken: RegExp;
+    readonly adsToken: RegExp;
+  };
   readonly graphApiVersion: string;
 }
 
@@ -115,6 +142,7 @@ export interface WireProfileOverride {
   readonly responsePrefixPattern?: RegExp;
   readonly runtimeModules?: Partial<WireProfile['runtimeModules']>;
   readonly htmlTokenPatterns?: Partial<WireProfile['htmlTokenPatterns']>;
+  readonly tokenPatterns?: Partial<WireProfile['tokenPatterns']>;
   readonly graphApiVersion?: string;
 }
 
@@ -124,12 +152,16 @@ export const DEFAULT_WIRE_PROFILE: WireProfile = {
     web: 'https://web.example.invalid',
     business: 'https://business.example.invalid',
     graph: 'https://graph.example.invalid',
+    altGraph: 'https://alt-graph.example.invalid',
     upload: 'https://upload.example.invalid',
     videoUpload: 'https://media-upload.example.invalid',
     edgeVideoUpload: 'https://edge-upload.example.invalid',
+    graphVideo: 'https://graph-video.example.invalid',
     mobileGraph: 'https://mobile-graph.example.invalid',
     adsGraph: 'https://ads-graph.example.invalid',
     realtimeSocket: 'wss://realtime.example.invalid/ws/chat',
+    e2eeRegister: 'https://reg-e2ee.example.invalid',
+    mobileWeb: 'https://m.example.invalid',
   },
   paths: {
     graphql: '/api/graphql/',
@@ -139,6 +171,19 @@ export const DEFAULT_WIRE_PROFILE: WireProfile = {
     commentUpload: '/ajax/ufi/upload/',
     switchProfile: '/profile_switcher/switch_profile/',
     bootloader: '/ajax/bootloader-endpoint/',
+    videoUploadStart: '/ajax/video/upload/start/',
+    videoUploadReceive: '/ajax/video/upload/receive/',
+    videoUploadTransferPrefix: '/ajax/video/upload/transfer/',
+    checkpointMediaUploadPrefix: '/ajax/checkpoint/media/upload/',
+    accountNameChange: '/ajax/account/name/change/',
+    accountIdentify: '/ajax/account/identify/',
+    businessCreate: '/ajax/business/create/',
+    pageSwitchFallback: '/ajax/profile/switch/fallback/',
+    liveViewHeartbeat: '/ajax/live/heartbeat/',
+    passwordReauth: '/ajax/security/reauth/',
+    adsLibrary: '/ads/library/',
+    loginIdentify: '/login/identify/',
+    recoverInitiate: '/recover/initiate/',
   },
   headers: {
     friendlyName: 'x-graph-friendly-name',
@@ -154,105 +199,31 @@ export const DEFAULT_WIRE_PROFILE: WireProfile = {
     secChUaPlatform: '"Windows"',
   },
   formKeys: {
-    docId: 'doc_id',
-    clientDocId: 'client_doc_id',
-    friendlyName: 'req_friendly_name',
-    callerClass: 'req_caller_class',
-    variables: 'variables',
-    csrfToken: 'csrf_token',
-    csrfTokenAlt: 'csrf_token_alt',
-    lsdToken: 'lsd',
-    jazoest: 'jazoest',
-    actorId: 'av',
-    userId: '__user',
-    asyncFlag: '__a',
-    reqCounter: '__req',
-    hasteSession: '__hs',
-    rev: '__rev',
-    spinR: '__spin_r',
-    spinB: '__spin_b',
-    spinT: '__spin_t',
-    dyn: '__dyn',
-    csr: '__csr',
-    hsi: '__hsi',
-    clientReq: '__client_req',
-    crn: '__crn',
-    ccg: '__ccg',
-    serverTimestamps: 'server_timestamps',
-    businessId: '__bid',
-    analyticsTags: 'req_analytics_tags',
-    qplFlowIds: 'qpl_active_flow_ids',
+    docId: 'doc_id', clientDocId: 'client_doc_id', friendlyName: 'req_friendly_name',
+    callerClass: 'req_caller_class', variables: 'variables', csrfToken: 'csrf_token',
+    csrfTokenAlt: 'csrf_token_alt', lsdToken: 'lsd', jazoest: 'jazoest', actorId: 'av',
+    userId: '__user', asyncFlag: '__a', reqCounter: '__req', hasteSession: '__hs',
+    rev: '__rev', spinR: '__spin_r', spinB: '__spin_b', spinT: '__spin_t', dyn: '__dyn',
+    csr: '__csr', hsi: '__hsi', clientReq: '__client_req', crn: '__crn', ccg: '__ccg',
+    serverTimestamps: 'server_timestamps', businessId: '__bid', analyticsTags: 'req_analytics_tags',
+    qplFlowIds: 'qpl_active_flow_ids', videoChunkField: 'video_file_chunk',
+    photoIdField: 'media_id', waterfallApp: 'client', passwordPrefix: '#PWD_BROWSER',
   },
   cookies: {
-    userId: 'session_uid',
-    activeActorId: 'actor_uid',
-    sessionSecret: 'session_secret',
-    deviceToken: 'device_token',
-    browserToken: 'browser_token',
+    userId: 'session_uid', activeActorId: 'actor_uid', sessionSecret: 'session_secret',
+    deviceToken: 'device_token', browserToken: 'browser_token',
   },
-  errorKeys: {
-    traceId: 'trace_id',
-  },
-  callerClasses: {
-    web: 'RelayModern',
-    business: 'RelayModern',
-    mobile: 'graphservice',
-  },
+  errorKeys: { traceId: 'trace_id' },
+  callerClasses: { web: 'RelayModern', business: 'RelayModern', mobile: 'graphservice' },
   relayFlagPrefix: '__relay_internal__pv__',
   responsePrefixPattern: /^for\s*\(\s*;\s*;\s*\)\s*;/,
   runtimeModules: {
-    bootloader: 'Bootloader',
-    relayEnvironment: 'RelayEnvironment',
-    currentUser: 'CurrentUser',
-    currentUserInitial: 'CurrentUserInitialData',
-    csrfToken: 'CsrfToken',
-    csrfInitial: 'CsrfInitialData',
-    siteData: 'SiteData',
-    lsd: 'LSD',
+    bootloader: 'Bootloader', relayEnvironment: 'RelayEnvironment', currentUser: 'CurrentUser',
+    currentUserInitial: 'CurrentUserInitialData', csrfToken: 'CsrfToken',
+    csrfInitial: 'CsrfInitialData', siteData: 'SiteData', lsd: 'LSD',
   },
-  htmlTokenPatterns: {
-    csrf: [
-      /"CsrfInitialData",\[\],\{"token":"([^"]{1,512})"/,
-      /"CsrfInitialData":\{"token":"([^"]{1,512})"/,
-      /name="csrf_token"\s{1,8}value="([^"]{1,512})"/,
-      /"csrf":\{"token":"([^"]{1,512})"/,
-    ],
-    csrfAlt: [
-      /"CsrfInitData",\[\],\{"token":"[^"]{1,512}","async_get_token":"([^"]{1,512})"/,
-      /"async_get_token":"([^"]{1,512})"/,
-      /name="csrf_token_alt"\s{1,8}value="([^"]{1,512})"/,
-    ],
-    lsd: [
-      /"LSD",\[\],\{"token":"([^"]{1,256})"/,
-      /"LSD":\{"token":"([^"]{1,256})"/,
-      /name="lsd"\s{1,8}value="([^"]{1,256})"/,
-    ],
-    rev: [
-      /"server_revision"\s{0,4}:\s{0,4}"?(\d{1,32})/,
-      /"__rev"\s{0,4}:\s{0,4}"?(\d{1,32})/,
-      /"client_revision"\s{0,4}:\s{0,4}"?(\d{1,32})/,
-    ],
-    spinR: [
-      /"__spin_r"\s{0,4}:\s{0,4}"?(\d{1,32})/,
-      /"__spin_r"\s{0,4}=\s{0,4}"?(\d{1,32})/,
-    ],
-    spinB: [
-      /"__spin_b"\s{0,4}:\s{0,4}"([^"]{1,64})"/,
-      /"spin_branch"\s{0,4}:\s{0,4}"([^"]{1,64})"/,
-    ],
-    spinT: [
-      /"__spin_t"\s{0,4}:\s{0,4}"?(\d{1,32})/,
-      /"serverTime"\s{0,4}:\s{0,4}"?(\d{10,16})/,
-    ],
-    hasteSession: [
-      /"haste_session"\s{0,4}:\s{0,4}"([^"]{1,128})"/,
-      /"__hs"\s{0,4}:\s{0,4}"([^"]{1,128})"/,
-    ],
-    hsi: [
-      /"hsi"\s{0,4}:\s{0,4}"(\d{1,32})"/,
-      /"__hsi"\s{0,4}:\s{0,4}"(\d{1,32})"/,
-    ],
-  },
+  htmlTokenPatterns: DEFAULT_HTML_TOKEN_PATTERNS,
+  tokenPatterns: DEFAULT_TOKEN_PATTERNS,
   graphApiVersion: 'v24.0',
 };
 
@@ -270,10 +241,8 @@ export function mergeWireProfile(override?: WireProfileOverride): WireProfile {
     responsePrefixPattern:
       override?.responsePrefixPattern ?? DEFAULT_WIRE_PROFILE.responsePrefixPattern,
     runtimeModules: { ...DEFAULT_WIRE_PROFILE.runtimeModules, ...override?.runtimeModules },
-    htmlTokenPatterns: {
-      ...DEFAULT_WIRE_PROFILE.htmlTokenPatterns,
-      ...override?.htmlTokenPatterns,
-    },
+    htmlTokenPatterns: { ...DEFAULT_WIRE_PROFILE.htmlTokenPatterns, ...override?.htmlTokenPatterns },
+    tokenPatterns: { ...DEFAULT_WIRE_PROFILE.tokenPatterns, ...override?.tokenPatterns },
     graphApiVersion: override?.graphApiVersion ?? DEFAULT_WIRE_PROFILE.graphApiVersion,
   };
 }

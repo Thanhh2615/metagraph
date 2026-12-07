@@ -4,16 +4,21 @@ import { CookieJar, type PageCookie } from './core/session/cookie-jar.js';
 import { type SessionChannel, SessionStore, type SessionFetcher } from './core/session/session-store.js';
 import type { TokenBundle } from './core/session/token-extractor.js';
 import { BrowserTransport } from './core/transport/browser-transport.js';
-import { type Logger, type MailInbox, NOOP_LOGGER, type PageDriver, type ProxyConfig, type TransportMode } from './core/transport/contracts.js';
+import {
+  type CaptchaSolver, type Logger, type MailInbox, NOOP_LOGGER,
+  type PageDriver, type PhoneVerifier, type ProxyConfig, type TransportMode,
+} from './core/transport/contracts.js';
 import { type ExecuteOptions, type ExecutionResult, GraphExecutor } from './core/transport/graph-executor.js';
 import { HttpTransport } from './core/transport/http-transport.js';
+import { createDomains, type DomainContext, type DomainModules } from './domains/index.js';
 import { LiveDiscovery } from './registry/live-discovery.js';
 import { OperationRegistry } from './registry/operation-registry.js';
 import type { RegistryOptions } from './registry/types.js';
 
-export type { DomainModules } from './domains/index.js';
+export * from './domains/index.js';
 export { MetaGraphError, type MetaGraphErrorCategory, type MetaGraphErrorOptions, type RawGraphError } from './core/protocol/errors.js';
 export { extractByPaths, parseWireResponse, type ParsedWireResponse, type ParseWireOptions, type RawWireResponse } from './core/protocol/response-parser.js';
+export { DEFAULT_HTML_TOKEN_PATTERNS, DEFAULT_TOKEN_PATTERNS } from './core/protocol/default-patterns.js';
 export { DEFAULT_WIRE_PROFILE, mergeWireProfile, type WireProfile, type WireProfileOverride } from './core/protocol/wire-profile.js';
 export { CookieJar, type PageCookie } from './core/session/cookie-jar.js';
 export {
@@ -28,11 +33,15 @@ export {
   type HarvestSessionOptions,
 } from './core/transport/browser-transport.js';
 export {
-  NOOP_LOGGER, type GraphRequest, type Logger, type MailInbox, type MailMessage,
-  type PageDriver, type ProxyConfig, type TransportAdapter, type TransportMode,
+  NOOP_LOGGER, type CaptchaChallenge, type CaptchaSolver, type GraphRequest, type Logger, type MailInbox,
+  type MailMessage, type PageDriver, type PhoneNumberAllocation, type PhoneVerifier, type ProxyConfig,
+  type TransportAdapter, type TransportMode,
 } from './core/transport/contracts.js';
 export { GraphExecutor, type ExecuteOptions, type ExecutionResult, type GraphExecutorOptions } from './core/transport/graph-executor.js';
-export { HttpTransport, type FetchedPageResponse, type HttpTransportOptions } from './core/transport/http-transport.js';
+export {
+  buildGraphFormBody, HttpTransport, type FetchedPageResponse, type HttpTransportOptions,
+  type RawHttpMethod, type RawHttpRequestOptions, type RawResponseType,
+} from './core/transport/http-transport.js';
 export { getExtensionForMime, getMimeType } from './core/utils/mime.js';
 export { SingleFlight } from './core/utils/single-flight.js';
 export { generateTotp, type TotpOptions } from './core/utils/totp.js';
@@ -60,6 +69,8 @@ export interface MetaGraphOptions {
     readonly page?: PageDriver;
     readonly logger?: Logger;
     readonly mailInbox?: MailInbox;
+    readonly phoneVerifier?: PhoneVerifier;
+    readonly captchaSolver?: CaptchaSolver;
   };
   readonly proxy?: ProxyConfig;
   readonly registry?: RegistryOptions & {
@@ -77,7 +88,9 @@ export interface MetaGraphClient {
   readonly profile: WireProfile;
   readonly registry: OperationRegistry;
   readonly session: SessionStore;
+  readonly httpTransport: HttpTransport;
   readonly executor: GraphExecutor;
+  readonly domains: DomainModules;
   execute<T = unknown>(
     operationKey: string,
     variables?: Readonly<Record<string, unknown>>,
@@ -162,7 +175,7 @@ function createSessionFetcher(
   };
 }
 
-/** Bootstraps a complete `MetaGraphClient` with registry, session, transport, and self-healing executor. */
+/** Bootstraps a complete `MetaGraphClient` with registry, session, transport, executor, and Phase 2 domains. */
 export async function createMetaGraph(options?: MetaGraphOptions): Promise<MetaGraphClient> {
   const profile = mergeWireProfile(options?.wireProfile);
   const logger = options?.drivers?.logger ?? NOOP_LOGGER;
@@ -179,12 +192,7 @@ export async function createMetaGraph(options?: MetaGraphOptions): Promise<MetaG
 
   const page = options?.drivers?.page;
   const browserTransport = page !== undefined
-    ? new BrowserTransport({
-        page,
-        profile,
-        logger,
-        ...(options?.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
-      })
+    ? new BrowserTransport({ page, profile, logger, ...(options?.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}) })
     : undefined;
   const discovery = page !== undefined
     ? new LiveDiscovery({
@@ -216,11 +224,25 @@ export async function createMetaGraph(options?: MetaGraphOptions): Promise<MetaG
     ...(options?.registry?.autoDiscover !== undefined ? { autoDiscover: options.registry.autoDiscover } : {}),
   });
 
+  const domainContext: DomainContext = {
+    executor,
+    profile,
+    session,
+    http: httpTransport,
+    logger,
+    ...(page !== undefined ? { page } : {}),
+    ...(options?.drivers?.mailInbox !== undefined ? { mailInbox: options.drivers.mailInbox } : {}),
+    ...(options?.drivers?.phoneVerifier !== undefined ? { phoneVerifier: options.drivers.phoneVerifier } : {}),
+    ...(options?.drivers?.captchaSolver !== undefined ? { captchaSolver: options.drivers.captchaSolver } : {}),
+  };
+
   return {
     profile,
     registry,
     session,
+    httpTransport,
     executor,
+    domains: createDomains(domainContext),
     execute: <T = unknown>(
       operationKey: string,
       variables?: Readonly<Record<string, unknown>>,

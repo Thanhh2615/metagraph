@@ -23,6 +23,13 @@ export interface PageDriver {
   cookies(urls?: readonly string[]): Promise<readonly PageCookie[]>;
   goto?(url: string, options?: { readonly timeoutMs?: number }): Promise<void>;
   url?(): string | Promise<string>;
+  setCookies?(cookies: readonly PageCookie[]): Promise<void>;
+  clearCookies?(): Promise<void>;
+  reload?(options?: { readonly timeoutMs?: number }): Promise<void>;
+  click?(selector: string, options?: { readonly timeoutMs?: number }): Promise<void>;
+  fill?(selector: string, value: string, options?: { readonly timeoutMs?: number }): Promise<void>;
+  press?(selector: string, key: string, options?: { readonly timeoutMs?: number }): Promise<void>;
+  isVisible?(selector: string, options?: { readonly timeoutMs?: number }): Promise<boolean>;
 }
 
 /** Structured logger interface injected by host applications. */
@@ -58,6 +65,46 @@ export interface MailInbox {
     readonly timeoutMs?: number;
     readonly signal?: AbortSignal;
   }): Promise<MailMessage | null>;
+}
+
+/** Allocated temporary phone number handle returned by `PhoneVerifier`. */
+export interface PhoneNumberAllocation {
+  readonly requestId: string;
+  readonly phoneNumber: string;
+  readonly countryCode?: string;
+  readonly expiresAt?: number;
+}
+
+/** Optional SMS verification driver for automated phone challenge flows. */
+export interface PhoneVerifier {
+  requestNumber(options?: {
+    readonly countryCode?: string;
+    readonly signal?: AbortSignal;
+  }): Promise<PhoneNumberAllocation>;
+  waitForCode(filter: {
+    readonly requestId: string;
+    readonly timeoutMs?: number;
+    readonly signal?: AbortSignal;
+  }): Promise<string | null>;
+  release?(requestId: string): Promise<void>;
+}
+
+/** Captcha challenge payload passed to an optional `CaptchaSolver`. */
+export interface CaptchaChallenge {
+  readonly type: 'image' | 'audio' | 'turnstile' | 'recaptcha' | 'hcaptcha' | 'unknown';
+  readonly imageBytes?: Uint8Array;
+  readonly imageUrl?: string;
+  readonly siteKey?: string;
+  readonly pageUrl?: string;
+  readonly prompt?: string;
+}
+
+/** Optional captcha solver interface injected by host applications. */
+export interface CaptchaSolver {
+  solve(
+    challenge: CaptchaChallenge,
+    options?: { readonly timeoutMs?: number; readonly signal?: AbortSignal },
+  ): Promise<string | null>;
 }
 
 /** Outbound HTTP/HTTPS/SOCKS proxy settings with strict TLS verification by default. */

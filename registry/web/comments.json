@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 1,
+  "revision": "0.2.0",
+  "domain": "comments",
+  "operations": {
+    "comments.listRoot": {
+      "friendlyName": "CommentListRootQuery",
+      "kind": "query",
+      "docId": "1000000000003001",
+      "moduleHint": "CommentListRootQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": {
+        "commentsIntentToken": "RANKED_UNFILTERED_CHRONOLOGICAL_REPLIES_INTENT_V1",
+        "feedLocation": "POST_PERMALINK_DIALOG",
+        "feedbackSource": 2,
+        "focusCommentID": null,
+        "scale": 1,
+        "useDefaultActor": false
+      },
+      "responsePaths": [
+        "data.node.comment_rendering_instance_for_feed_location.comments",
+        "data.node.comments"
+      ]
+    },
+    "comments.list": {
+      "friendlyName": "CommentListPaginationQuery",
+      "kind": "query",
+      "docId": "1000000000003002",
+      "moduleHint": "CommentListPaginationQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": {
+        "commentsAfterCount": -1,
+        "commentsBeforeCount": null,
+        "commentsBeforeCursor": null,
+        "commentsIntentToken": "RANKED_UNFILTERED_CHRONOLOGICAL_REPLIES_INTENT_V1",
+        "feedLocation": "POST_PERMALINK_DIALOG",
+        "focusCommentID": null,
+        "scale": 1,
+        "useDefaultActor": false
+      },
+      "responsePaths": [
+        "data.node.comment_rendering_instance_for_feed_location.comments",
+        "data.node.comments"
+      ]
+    },
+    "comments.create": {
+      "friendlyName": "CommentCreateMutation",
+      "kind": "mutation",
+      "docId": "1000000000003003",
+      "moduleHint": "CommentCreateMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": {
+        "feedLocation": "POST_PERMALINK_DIALOG",
+        "feedbackSource": 2,
+        "groupID": null,
+        "inviteShortLinkKey": null,
+        "renderLocation": null,
+        "scale": 1,
+        "useDefaultActor": false,
+        "focusCommentID": null,
+        "translationType": "AUTO_TRANSLATE"
+      },
+      "responsePaths": [
+        "data.comment_create.feedback_comment_edge.node",
+        "data.comment_create.comment",
+        "data.comment_create"
+      ]
+    },
+    "comments.reply": {
+      "friendlyName": "CommentReplyMutation",
+      "kind": "mutation",
+      "docId": "1000000000003004",
+      "moduleHint": "CommentReplyMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": {
+        "feedLocation": "PERMALINK",
+        "feedbackSource": 2,
+        "groupID": null,
+        "inviteShortLinkKey": null,
+        "renderLocation": null,
+        "scale": 1,
+        "useDefaultActor": false,
+        "focusCommentID": null
+      },
+      "responsePaths": [
+        "data.comment_create.feedback_comment_edge.node",
+        "data.comment_create.comment",
+        "data.comment_create"
+      ]
+    },
+    "comments.createAnonymous": {
+      "friendlyName": "CommentAnonymousCreateMutation",
+      "kind": "mutation",
+      "docId": "1000000000003005",
+      "moduleHint": "CommentAnonymousCreateMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": {
+        "feedLocation": "GROUP",
+        "feedbackSource": 0,
+        "inviteShortLinkKey": null,
+        "renderLocation": null,
+        "scale": 1,
+        "useDefaultActor": false,
+        "focusCommentID": null
+      },
+      "responsePaths": [
+        "data.comment_create.feedback_comment_edge.node",
+        "data.comment_create.comment",
+        "data.comment_create"
+      ]
+    },
+    "comments.createLivestream": {
+      "friendlyName": "CommentLivestreamCreateMutation",
+      "kind": "mutation",
+      "docId": "1000000000003006",
+      "moduleHint": "CommentLivestreamCreateMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": {
+        "feedLocation": "TAHOE",
+        "scale": 1,
+        "useDefaultActor": false
+      },
+      "responsePaths": [
+        "data.comment_create.comment",
+        "data.comment_create.feedback_comment_edge.node",
+        "data.comment_create"
+      ]
+    },
+    "comments.pinLivestream": {
+      "friendlyName": "CommentLivestreamPinMutation",
+      "kind": "mutation",
+      "docId": "1000000000003007",
+      "moduleHint": "CommentLivestreamPinMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": {
+        "feedLocation": "TAHOE",
+        "scale": 1,
+        "useDefaultActor": false
+      },
+      "responsePaths": [
+        "data.pinned_comment_event_create.pinned_comment_event.pinned_comment",
+        "data.pinned_comment_event_create"
+      ]
+    },
+    "comments.publishVideoComment": {
+      "friendlyName": "CommentVideoPublishMutation",
+      "kind": "mutation",
+      "docId": "1000000000003008",
+      "moduleHint": "CommentVideoPublishMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": [
+        "data.video_publish",
+        "data"
+      ]
+    }
+  }
+}

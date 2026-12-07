@@ -1,0 +1,357 @@
+{
+  "schemaVersion": 1,
+  "revision": "0.2.0",
+  "domain": "posts",
+  "operations": {
+    "posts.createPersonal": {
+      "friendlyName": "StoryComposerCreateMutation",
+      "kind": "mutation",
+      "docId": "1000000000002001",
+      "moduleHint": "StoryComposerCreateMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.story_create.story", "data.story_create"]
+    },
+    "posts.createGroup": {
+      "friendlyName": "GroupStoryComposerCreateMutation",
+      "kind": "mutation",
+      "docId": "1000000000002002",
+      "moduleHint": "GroupStoryComposerCreateMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.story_create.story", "data.story_create"]
+    },
+    "posts.createGroupAnonymous": {
+      "friendlyName": "GroupAnonymousStoryCreateMutation",
+      "kind": "mutation",
+      "docId": "1000000000002003",
+      "moduleHint": "GroupAnonymousStoryCreateMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.story_create.story", "data.story_create"]
+    },
+    "posts.createBusiness": {
+      "friendlyName": "BusinessComposerStoryCreationMutation",
+      "kind": "mutation",
+      "docId": "1000000000002004",
+      "moduleHint": "BusinessComposerStoryCreationMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.story_create.story", "data.business_story_create.story", "data.story_create"]
+    },
+    "posts.scheduleBusiness": {
+      "friendlyName": "BusinessComposerScheduledStoryMutation",
+      "kind": "mutation",
+      "docId": "1000000000002005",
+      "moduleHint": "BusinessComposerScheduledStoryMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.story_create.story", "data.business_story_create.story", "data.story_create"]
+    },
+    "posts.scheduleVideoBusiness": {
+      "friendlyName": "BusinessComposerScheduledVideoMutation",
+      "kind": "mutation",
+      "docId": "1000000000002006",
+      "moduleHint": "BusinessComposerScheduledVideoMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.story_create.story", "data.business_story_create.story", "data.story_create"]
+    },
+    "posts.publishReel": {
+      "friendlyName": "ShortReelComposerPublishMutation",
+      "kind": "mutation",
+      "docId": "1000000000002007",
+      "moduleHint": "ShortReelComposerPublishMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.story_create.story", "data.reel_publish", "data.story_create"]
+    },
+    "posts.publishReelBusiness": {
+      "friendlyName": "BusinessReelComposerPublishMutation",
+      "kind": "mutation",
+      "docId": "1000000000002008",
+      "moduleHint": "BusinessReelComposerPublishMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.reel_publish", "data.cpx_reel_publish", "data.story_create"]
+    },
+    "posts.createStory": {
+      "friendlyName": "StoriesCreateMutation",
+      "kind": "mutation",
+      "docId": "1000000000002009",
+      "moduleHint": "StoriesCreateMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.story_create.story", "data.story_create"]
+    },
+    "posts.setStoryAudienceMode": {
+      "friendlyName": "StoriesPrivacySelectorAudienceModeMutation",
+      "kind": "mutation",
+      "docId": "1000000000002010",
+      "moduleHint": "StoriesPrivacySelectorAudienceModeMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.story_audience_mode_update", "data"]
+    },
+    "posts.setStoryCustomParticipants": {
+      "friendlyName": "StoriesPrivacySelectorCustomParticipantsMutation",
+      "kind": "mutation",
+      "docId": "1000000000002011",
+      "moduleHint": "StoriesPrivacySelectorCustomParticipantsMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.story_custom_participants_update", "data"]
+    },
+    "posts.newsFeed": {
+      "friendlyName": "NewsFeedPaginationQuery",
+      "kind": "query",
+      "docId": "1000000000002012",
+      "moduleHint": "NewsFeedPaginationQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": { "count": 5 },
+      "responsePaths": ["data.viewer.news_feed.stories", "data.viewer.news_feed"]
+    },
+    "posts.profileTimeline": {
+      "friendlyName": "ProfileTimelineFeedPaginationQuery",
+      "kind": "query",
+      "docId": "1000000000002013",
+      "moduleHint": "ProfileTimelineFeedPaginationQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": { "count": 3 },
+      "responsePaths": ["data.node.timeline_list_feed_units", "data.node.feed"]
+    },
+    "posts.groupTimeline": {
+      "friendlyName": "GroupFeedRegularStoriesPaginationQuery",
+      "kind": "query",
+      "docId": "1000000000002014",
+      "moduleHint": "GroupFeedRegularStoriesPaginationQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": { "count": 3 },
+      "responsePaths": ["data.node.group_feed", "data.node.feed"]
+    },
+    "posts.searchPosts": {
+      "friendlyName": "SearchPostsPaginatedResultsQuery",
+      "kind": "query",
+      "docId": "1000000000002015",
+      "moduleHint": "SearchPostsPaginatedResultsQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": { "count": 5 },
+      "responsePaths": ["data.serpResponse.results", "data.search.results"]
+    },
+    "posts.searchVideos": {
+      "friendlyName": "SearchVideosPaginatedResultsQuery",
+      "kind": "query",
+      "docId": "1000000000002016",
+      "moduleHint": "SearchVideosPaginatedResultsQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": { "count": 5 },
+      "responsePaths": ["data.serpResponse.results", "data.search.results"]
+    },
+    "posts.searchProfilePosts": {
+      "friendlyName": "SearchProfilePostsPaginatedResultsQuery",
+      "kind": "query",
+      "docId": "1000000000002017",
+      "moduleHint": "SearchProfilePostsPaginatedResultsQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": { "count": 5 },
+      "responsePaths": ["data.serpResponse.results", "data.search.results"]
+    },
+    "posts.reelsFeed": {
+      "friendlyName": "ShortReelsContainerPaginationQuery",
+      "kind": "query",
+      "docId": "1000000000002018",
+      "moduleHint": "ShortReelsContainerPaginationQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": { "count": 5 },
+      "responsePaths": ["data.viewer.reels_feed", "data.viewer.short_reels"]
+    },
+    "posts.profileReels": {
+      "friendlyName": "ProfileCollectionReelsPaginationQuery",
+      "kind": "query",
+      "docId": "1000000000002019",
+      "moduleHint": "ProfileCollectionReelsPaginationQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": { "count": 10 },
+      "responsePaths": ["data.node.pageItems", "data.node.items"]
+    },
+    "posts.profilePhotos": {
+      "friendlyName": "ProfileCollectionPhotosPaginationQuery",
+      "kind": "query",
+      "docId": "1000000000002020",
+      "moduleHint": "ProfileCollectionPhotosPaginationQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": { "count": 8 },
+      "responsePaths": ["data.node.pageItems", "data.node.items"]
+    },
+    "posts.getInfo": {
+      "friendlyName": "SinglePostDialogContentQuery",
+      "kind": "query",
+      "docId": "1000000000002021",
+      "moduleHint": "SinglePostDialogContentQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.node", "data.story"]
+    },
+    "posts.getReelInfo": {
+      "friendlyName": "UnifiedVideoRootWithEntrypointQuery",
+      "kind": "query",
+      "docId": "1000000000002022",
+      "moduleHint": "UnifiedVideoRootWithEntrypointQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.video", "data.node", "data"]
+    },
+    "posts.activityLog": {
+      "friendlyName": "ActivityLogStoriesListPaginationQuery",
+      "kind": "query",
+      "docId": "1000000000002023",
+      "moduleHint": "ActivityLogStoriesListPaginationQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": { "count": 25 },
+      "responsePaths": ["data.viewer.activity_log_stories", "data.node.activity_log_stories"]
+    },
+    "posts.bulkAction": {
+      "friendlyName": "ActivityLogBulkActionMutation",
+      "kind": "mutation",
+      "docId": "1000000000002024",
+      "moduleHint": "ActivityLogBulkActionMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.activity_log_bulk_action"]
+    },
+    "posts.editDate": {
+      "friendlyName": "StoryBackdateEditMutation",
+      "kind": "mutation",
+      "docId": "1000000000002025",
+      "moduleHint": "StoryBackdateEditMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.story_edit_date", "data.story_edit"]
+    },
+    "posts.videoUploaderConfig": {
+      "friendlyName": "ComposerVideoUploaderConfigQuery",
+      "kind": "query",
+      "docId": "1000000000002026",
+      "moduleHint": "ComposerVideoUploaderConfigQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.viewer.video_uploader_config", "data.video_uploader_config"]
+    },
+    "posts.videoCopyrightPrecheck": {
+      "friendlyName": "VideoEditorCopyrightCheckUpdaterQuery",
+      "kind": "query",
+      "docId": "1000000000002027",
+      "moduleHint": "VideoEditorCopyrightCheckUpdaterQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.video", "data"]
+    },
+    "posts.publishCommentVideo": {
+      "friendlyName": "VideoComposerVideoPublishingMutation",
+      "kind": "mutation",
+      "docId": "1000000000002028",
+      "moduleHint": "VideoComposerVideoPublishingMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.video_create", "data.video"]
+    },
+    "posts.getComposerPresets": {
+      "friendlyName": "ComposerSwatchPickerMenuQuery",
+      "kind": "query",
+      "docId": "1000000000002029",
+      "moduleHint": "ComposerSwatchPickerMenuQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.viewer.text_format_presets", "data.text_format_presets"]
+    },
+    "posts.searchLocationTypeahead": {
+      "friendlyName": "ComposerLocationPickerTypeaheadQuery",
+      "kind": "query",
+      "docId": "1000000000002030",
+      "moduleHint": "ComposerLocationPickerTypeaheadQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.viewer.place_typeahead", "data.place_typeahead"]
+    },
+    "posts.searchTagSuggestions": {
+      "friendlyName": "ComposerTagFriendsDataSourceQuery",
+      "kind": "query",
+      "docId": "1000000000002031",
+      "moduleHint": "ComposerTagFriendsDataSourceQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.viewer.tag_suggestions", "data.tag_suggestion_search"]
+    },
+    "posts.linkPreview": {
+      "friendlyName": "ComposerLinkAttachmentPreviewQuery",
+      "kind": "query",
+      "docId": "1000000000002032",
+      "moduleHint": "ComposerLinkAttachmentPreviewQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.link_preview", "data"]
+    },
+    "posts.groupMentionsLookup": {
+      "friendlyName": "GroupPostMentionsNullstateQuery",
+      "kind": "query",
+      "docId": "1000000000002033",
+      "moduleHint": "GroupPostMentionsNullstateQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group_typeahead_search", "data.mentions"]
+    },
+    "posts.groupAnonymousComposer": {
+      "friendlyName": "GroupAnonymousComposerDialogQuery",
+      "kind": "query",
+      "docId": "1000000000002034",
+      "moduleHint": "GroupAnonymousComposerDialogQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group", "data"]
+    }
+  }
+}

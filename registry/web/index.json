@@ -3,6 +3,11 @@
   "revision": "0.1.0",
   "files": [
     "account.json",
-    "feed.json"
+    "auth.json",
+    "comments.json",
+    "feed.json",
+    "interactions.json",
+    "misc.json",
+    "posts.json"
   ]
 }

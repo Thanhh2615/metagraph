@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "revision": "0.2.0",
+  "domain": "misc",
+  "operations": {
+    "misc.marketplaceLocation": {
+      "friendlyName": "MarketplaceLeftRailNavigationContainerQuery",
+      "kind": "query",
+      "docId": "1000000000002101",
+      "moduleHint": "MarketplaceLeftRailNavigationContainerQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.viewer.marketplace_settings.current_marketplace", "data.marketplace"]
+    },
+    "misc.marketplaceCreateListing": {
+      "friendlyName": "MarketplaceListingCreateMutation",
+      "kind": "mutation",
+      "docId": "1000000000002102",
+      "moduleHint": "MarketplaceListingCreateMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.marketplace_listing_create.listing", "data.marketplace_listing_create"]
+    },
+    "misc.marketplaceCrossPostGroups": {
+      "friendlyName": "MarketplaceItemCreateCrossPostsMutation",
+      "kind": "mutation",
+      "docId": "1000000000002103",
+      "moduleHint": "MarketplaceItemCreateCrossPostsMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.marketplace_cross_post", "data"]
+    },
+    "misc.marketplaceListingDetail": {
+      "friendlyName": "MarketplaceProductDetailQuery",
+      "kind": "query",
+      "docId": "1000000000002104",
+      "moduleHint": "MarketplaceProductDetailQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.marketplace_listing", "data.viewer.marketplace_product_details_page", "data.node"]
+    },
+    "misc.marketplaceSearch": {
+      "friendlyName": "MarketplaceSearchContentPaginationQuery",
+      "kind": "query",
+      "docId": "1000000000002105",
+      "moduleHint": "MarketplaceSearchContentPaginationQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": { "count": 24 },
+      "responsePaths": ["data.marketplace_search.feed_units", "data.marketplace_search"]
+    },
+    "misc.marketplaceSetLocation": {
+      "friendlyName": "MarketplaceSetBuyLocationMutation",
+      "kind": "mutation",
+      "docId": "1000000000002106",
+      "moduleHint": "MarketplaceSetBuyLocationMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.marketplace_buy_location_set", "data"]
+    },
+    "misc.marketplaceMarkSeen": {
+      "friendlyName": "MarketplaceSetProductItemSeenMutation",
+      "kind": "mutation",
+      "docId": "1000000000002107",
+      "moduleHint": "MarketplaceSetProductItemSeenMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.marketplace_listing_seen", "data"]
+    },
+    "misc.photoRootContent": {
+      "friendlyName": "PhotoRootContentQuery",
+      "kind": "query",
+      "docId": "1000000000002108",
+      "moduleHint": "PhotoRootContentQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.currMedia", "data.mediaset", "data.node"]
+    },
+    "misc.shareSheetDialog": {
+      "friendlyName": "UnifiedShareSheetDialogQuery",
+      "kind": "query",
+      "docId": "1000000000002109",
+      "moduleHint": "UnifiedShareSheetDialogQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.share_sheet", "data.node"]
+    },
+    "misc.setLocale": {
+      "friendlyName": "LocaleSelectorLanguageChangeMutation",
+      "kind": "mutation",
+      "docId": "1000000000002110",
+      "moduleHint": "LocaleSelectorLanguageChangeMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.locale_change", "data"]
+    }
+  }
+}
