@@ -1,24 +1,22 @@
 # Architecture & Safety Invariants
 
-MetaGraph is structured around **deep modules** hidden behind **four explicit seams**. Each seam encapsulates a real axis of variation so callers and tests interact with a small, stable surface.
+MetaGraph is structured around **deep modules** hidden behind **four explicit seams** across its root web SDK (`metagraph`), headless mobile transport (`metagraph/mobile`), and encrypted peer messaging (`metagraph/e2ee`).
 
 ---
 
 ## The Four Seams
 
-1. **`WireProfile` (`src/core/protocol/wire-profile.ts`)**
-   - Centralizes all overridable protocol origins, endpoint paths, HTTP header names, client hints, form keys, cookie names, error trace keys, runtime module identifiers, and HTML token extraction regexes.
-   - `DEFAULT_WIRE_PROFILE` ships with neutral placeholder defaults (`*.example.invalid`). Real deployments inject an environment-specific profile via `createMetaGraph({ wireProfile })`.
+1. **`WireProfile` / `MobileWireProfile` / `E2EEWireProfile`**
+   - Centralize all overridable protocol origins, endpoint paths, HTTP header names, client hints, form/registration keys, cookie names, runtime module identifiers, and token regexes.
+   - All defaults ship strictly with neutral placeholder values (`*.example.invalid`, `chat.invalid`). Real deployments inject environment-specific overrides at runtime.
 2. **`OperationRegistry` (`src/registry/operation-registry.ts`)**
-   - Decouples volatile persisted query metadata (`docId`, `clientDocId`, `fallbackDocIds`, shared `flagPresets`, `defaults`, `responsePaths`) from TypeScript application code.
+   - Decouples volatile persisted query metadata (`docId`, `clientDocId`, `fallbackDocIds`, shared `flagPresets`, `defaults`, `responsePaths`) across `registry/web/*.json` (`232` web ops) and `registry/mobile/operations.json` (`9` mobile ops) from TypeScript code.
    - Precedence order: `runtime` (live discovery / `patch()`) > `override` (local JSON / remote ETag cache) > `bundled`.
 3. **`TransportAdapter` (`src/core/transport/contracts.ts`)**
-   - Unified `send(request, context, signal)` interface implemented by:
-     - `HttpTransport` (pure Node.js HTTP via Axios + proxy agents + optional gzip body)
-     - `BrowserTransport` (in-page XHR or Relay network dispatch via injected `PageDriver`)
+   - Unified `send(request, context, signal)` interface implemented by `HttpTransport` (Axios + proxy agents + gzip) and `BrowserTransport` (in-page XHR or Relay dispatch via `PageDriver`).
    - `auto` mode sends over HTTP by default and automatically routes `transport: 'browser'` operations to `BrowserTransport`.
 4. **`HostDrivers` (`src/core/transport/contracts.ts`)**
-   - Pure TypeScript interfaces (`PageDriver`, `Logger`, `MailInbox`, `ProxyConfig`) with safe defaults (`NOOP_LOGGER`), avoiding hard coupling to Playwright, Puppeteer, Electron, or external logging frameworks.
+   - Pure TypeScript port interfaces (`PageDriver`, `Logger`, `MailInbox`, `PhoneVerifier`, `CaptchaSolver`, `ProxyConfig`) with safe defaults (`NOOP_LOGGER`), avoiding hard coupling to Playwright, Puppeteer, Electron, SMS providers, or captcha vendors.
 
 ---
 
@@ -27,7 +25,7 @@ MetaGraph is structured around **deep modules** hidden behind **four explicit se
 ```mermaid
 sequenceDiagram
     autonumber
-    participant Caller as Caller
+    participant Caller as Caller / Domain
     participant Exec as GraphExecutor
     participant Reg as OperationRegistry
     participant Sess as SessionStore
@@ -66,9 +64,10 @@ sequenceDiagram
 - **Strict TLS by default:** Direct and proxied HTTPS agents require valid certificates unless `proxy.insecureTls: true` is explicitly passed.
 - **No mutation replay:** Transient network retries only apply to `kind: 'query'`. Self-healing only runs when `preExecution === true` (zero non-null `data`).
 - **Actor consistency:** `SessionStore` guards `expectedActorId` both before and after shared `SingleFlight` refreshes and discards stale write-backs using a monotonic `cacheEpoch`.
-- **Zero silent anonymous downgrade:** Missing cookies throw `auth`; anonymous calls require explicit `{ anonymous: true }` and send empty `Cookie` headers with `withCredentials = false`.
+- **Zero silent anonymous downgrade:** Missing cookies throw `auth`; anonymous web calls require explicit `{ anonymous: true }` and send empty `Cookie` headers with `withCredentials = false`.
+- **Subpath isolation & lazy peers:** `metagraph/mobile` gates `Authorization: OAuth` strictly to first-party origins and enforces ranked stop latches; `metagraph/e2ee` verifies Encrypt-then-MAC HMAC tags before decryption and persists keys at `0o600`; optional peers (`ws`, `libsignal`, `fluent-ffmpeg`, `ffmpeg-static`) load lazily at runtime with zero static bundle coupling.
 - **Prototype-pollution defense:** Incremental `@defer` / `@stream` patches, manifest validators, payload builders, header mergers, and HAR harvesters skip or reject `__proto__`, `constructor`, and `prototype`. Sparse array indices are capped at `100_000`.
-- **Bounded file complexity:** Every file under `src/` stays strictly `<= 350` LOC (verified in `test/core/package-hygiene.test.ts`), with zero `any`, zero `!`, and zero `console.log` in core/registry modules.
+- **Bounded file complexity:** Every file under `src/` stays strictly `<= 350` LOC (verified in `test/core/package-hygiene.test.ts`), with zero `any`, zero `!`, and zero `console.log`.
 
 For the full 12-category error table and recovery examples, see [Error Handling](error-handling.md).
 
@@ -78,15 +77,35 @@ For the full 12-category error table and recovery examples, see [Error Handling]
 
 ```text
 src/
-├── index.ts                 # Public createMetaGraph factory & re-exports
+├── index.ts                 # Public createMetaGraph factory, core + domain re-exports
 ├── core/
-│   ├── protocol/            # wire-profile, errors, json-scanner, response-parser
+│   ├── protocol/            # wire-profile, default-patterns, errors, json-scanner, response-parser
 │   ├── session/             # cookie-jar, token-extractor, session-store
 │   ├── transport/           # contracts, proxy-agent, http/browser transports, executor
 │   └── utils/               # guard, retry, abort, single-flight, totp, mime
 ├── registry/                # types, validator, manifest-loader, payload-builder, registry, live-discovery
-├── domains/                 # Extensible domain module namespace
+├── domains/
+│   ├── _shared/             # context, pagination, feedback, text seams
+│   ├── auth/                # cookies, credential FSM, local TOTP, batch UID check
+│   ├── account/             # profile sections, security/2FA rotation, switchActor, scans
+│   ├── media/               # symlink/size file guard, photo & 3-step video uploads
+│   ├── posts/               # personal/group/business/story/marketplace/reel publishing & feeds
+│   ├── comments/            # paginated comments, threaded replies, livestream pinning
+│   ├── interactions/        # reactions, wall/group/story reshares, story replies
+│   ├── groups/              # discovery, join/questions, feeds, moderation & roles
+│   ├── pages/               # listings, ads search, settings, name change, admin roles
+│   ├── friends/             # friend search, requests, suggestions, birthday wishes
+│   ├── business/            # BusinessTokenStore, BusinessGraphClient, assets, account quality
+│   ├── recovery/            # flow detector, identity lock FSM, verification upload FSM
+│   └── livestream/          # broadcast CRUD, heartbeats, lazy FFmpeg RTMP streamer
+├── mobile/                  # Headless mobile client, password-crypto, screen-parser, upload
+├── e2ee/                    # Noise XX socket, Signal store, binary XML codec, protobuf, media-crypto
 └── cli/                     # Zero-dep harvest, diff, validate CLI
+
+registry/
+├── presets/relay-flags.json
+├── web/                     # index.json + 13 web domain manifests (232 ops)
+└── mobile/                  # operations.json (9 ops) + device-profiles.json (5 synthetic devices)
 ```
 
 ---

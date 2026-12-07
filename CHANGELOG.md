@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-07
+
+### Added
+- **12 Web Domain Modules (`client.domains`):** Implemented `auth`, `account`, `media`, `posts`, `comments`, `interactions`, `groups`, `pages`, `friends`, `business`, `recovery`, and `livestream` over shared `_shared` seams (`context`, `pagination`, `feedback`, `text`) with `232` web operations across `13` manifests in `registry/web/`.
+- **Headless Mobile Subpath (`metagraph/mobile`):** Added `createMobileClient`, `MobileHttpClient` with ranked stop-latch protection (`auth` < `http_refusal` < `rate_limit`) and first-party OAuth origin gating, `DEFAULT_MOBILE_PROFILE`, lazy `loadDeviceCatalog`, pure `node:crypto` RSA+AES password encryption (`encryptMobilePasswordV1`/`V2`), screen payload parser, and TOCTOU-verified photo/video uploads (`9` operations in `registry/mobile/operations.json`, `registry/mobile/device-profiles.json`).
+- **E2EE Messaging Subpath (`metagraph/e2ee`):** Added `createE2EEChannel` / `E2EEChannel`, `DEFAULT_E2EE_PROFILE`, lazy `loadTokenDictionary`, `BinaryDecoder` / `BinaryEncoder` with prototype-pollution and recursion-depth guards, pure-Node `Noise_XX_25519_AESGCM_SHA256` transport (`NoiseHandshake`, `NoiseCipher`), Encrypt-then-MAC `encryptE2EEMedia` / `decryptE2EEMedia`, atomic `0o600` `DeviceKeyStore`, bounded `RetryJournal`, and lazy optional runtime loading for `ws` and `libsignal`.
+- **Optional RTMP Streaming (`client.domains.livestream`):** Added lazy runtime peer loading for `fluent-ffmpeg` and `ffmpeg-static` with automatic stream-key redaction (`redactRtmpUrl`), graceful `'q\n'` stop + `SIGKILL` grace fallback, and abort-linked session monitoring.
+- **Documentation & CI Coverage:** Added [Web Domains](docs/domains.md) and [Mobile & E2EE](docs/mobile-and-e2ee.md), expanded `docs/api-reference.md`, `docs/wire-profile.md`, `docs/architecture.md`, and `SECURITY.md`, and added ESM/CJS smoke verification for `.`, `./mobile`, and `./e2ee` in `.github/workflows/ci.yml`.
+
+### Fixed
+- **Strict TypeScript Declaration Check:** Replaced `export type *` wildcard type re-exports so generated `dist/*.d.ts` files pass consumer typechecking even with `skipLibCheck: false`.
+
 ## [0.1.0] - 2026-12-07
 
 ### Added
@@ -16,4 +28,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Core Utilities:** Runtime type guards, abortable jittered retry, keyed `SingleFlight`, shared `raceWithAbort`, RFC 6238 TOTP generator, and lightweight media MIME lookup table.
 - **Packaging, CI/Release & Documentation:** Dual ESM + CJS build (`tsup`) with separate `.d.ts` / `.d.cts` conditional exports, standalone example `registry/`, GitHub Actions CI & Release workflows (tarball + `SHA256SUMS.txt`), and structured documentation suite (`README.md`, `docs/README.md`, getting started, wire profile, registry & discovery, transports & sessions, error handling, API reference, CLI reference, and architecture).
 
+[0.2.0]: https://github.com/Thanhh2615/metagraph/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Thanhh2615/metagraph/releases/tag/v0.1.0

@@ -1,7 +1,7 @@
 <h1 align="center">MetaGraph</h1>
 
 <p align="center">
-  <strong>A modular TypeScript SDK for persisted GraphQL/Relay operations, actor-safe sessions, and live self-healing registries.</strong>
+  <strong>A modular TypeScript SDK for persisted GraphQL/Relay domains, headless mobile APIs, E2EE messaging, and live self-healing registries.</strong>
 </p>
 
 <p align="center">
@@ -17,6 +17,7 @@
 <p align="center">
   <a href="#installation">Installation</a> &middot;
   <a href="#quick-start">Quick Start</a> &middot;
+  <a href="#web-domains-clientdomains">Domains</a> &middot;
   <a href="docs/README.md">Docs</a> &middot;
   <a href="docs/api-reference.md">API Reference</a> &middot;
   <a href="docs/cli-reference.md">CLI</a> &middot;
@@ -31,27 +32,24 @@ Persisted GraphQL/Relay clients routinely break when upstream services rotate `d
 
 | Problem | MetaGraph Solution |
 | --- | --- |
-| Hardcoded `doc_id`s scattered across source code | Declarative **3-layer JSON registry** (`runtime > override > bundled`) + shared `flagPresets` |
+| Hardcoded `doc_id`s scattered across source code | Declarative **3-layer JSON registry** (`runtime > override > bundled`) + shared `flagPresets` across 241 operations |
 | Full app rebuilds whenever an upstream hash rotates | **Remote ETag + TTL sync**, **live browser self-healing** (`LiveDiscovery`), and an offline **CLI** (`harvest`, `diff`, `validate`) |
 | Separate code paths for Node HTTP vs. browser tabs | Single **`TransportAdapter` seam** (`http` \| `browser` \| `auto`) with a 4-method `PageDriver` |
 | Duplicate mutations, leaked cookies, or actor mix-ups | Query-only retries, pre-execution drift checks, `expectedActorId` guards, and isolated `{ anonymous: true }` mode |
-| Fragile multi-frame parsers & opaque upstream errors | Unified **NDJSON / `@defer` / `@stream` parser** and a **12-category `MetaGraphError`** taxonomy |
+| Fragile multi-frame parsers & fragmented SDK layers | Unified **NDJSON / `@defer` / `@stream` parser**, **12 typed web domains**, headless **`metagraph/mobile`**, and **`metagraph/e2ee`** |
 
 > [!IMPORTANT]
-> `DEFAULT_WIRE_PROFILE` and the bundled `registry/` ship with **neutral placeholder defaults** (`*.example.invalid` and 5 sample operations). Inject your own `wireProfile` and external manifest directory at runtime. See [Wire Profile Guide](docs/wire-profile.md).
+> `DEFAULT_WIRE_PROFILE`, `DEFAULT_MOBILE_PROFILE`, `DEFAULT_E2EE_PROFILE`, and the bundled `registry/` ship with **neutral placeholder defaults** (`*.example.invalid`, `chat.invalid`). Inject your own wire profile overrides and external manifest directory at runtime. See [Wire Profile Guide](docs/wire-profile.md).
 
 ---
 
 ## Key Features
 
-- **Unified Transport Seam:** Execute any operation via Node.js HTTP (`HttpTransport`), an injected browser tab (`BrowserTransport`), or `auto` routing without duplicating domain logic.
-- **3-Layer Operation Registry:** Keep `docId`s, `fallbackDocIds`, shared Relay feature flags (`relay.core`), defaults, and `responsePaths` outside source code (`runtime > local/remote override > bundled`).
-- **Remote Hot-Patching (ETag + TTL):** Pull override JSON from any HTTP/CDN endpoint with `If-None-Match`, persisted `fetchedAt` TTL across restarts, atomic `tmp -> rename` disk cache, and offline fallback.
-- **Live Self-Healing (`LiveDiscovery`):** Probe fresh `docId`, `providedVariables`, and `argumentNames` from the live browser module loader strictly on pre-execution failures (`stale_operation` / `schema_drift`), deduplicated via `SingleFlight` and capped at 1 retry.
-- **Unified Wire Response Parser:** Strip anti-hijack prefixes, escape raw JSON control characters, scan NDJSON and concatenated frames, merge `@defer` / `@stream` patches safely (blocking `__proto__` / `constructor` / `prototype`), and surface numeric error envelopes (`1357001` / `1357004`).
-- **Actor-Safe Session Store:** Separate account UID from active actor ID, verify `expectedActorId` pre- and post-fetch, isolate `{ anonymous: true }` with zero cookie leakage (no silent downgrade), and isolate per-caller `AbortSignal`s during shared refreshes.
-- **Mutation Safety & Strict TLS:** Retry transient network/5xx errors strictly on `kind: 'query'` with jittered backoff; enforce `rejectUnauthorized: true` by default on direct and proxied HTTPS connections.
-- **Minimal Footprint & Zero-Dep CLI:** Only **4** runtime dependencies, dual ESM + CJS with separate `.d.ts` / `.d.cts` declarations, strict TypeScript (`0 any`), and a built-in `metagraph` CLI (`harvest`, `diff`, `validate`).
+- **12 Typed Web Domains (`client.domains`):** Batteries-included workflows across `auth`, `account`, `media`, `posts`, `comments`, `interactions`, `groups`, `pages`, `friends`, `business`, `recovery`, and `livestream` backed by `232` declarative operations (`registry/web/*.json`). See [Web Domains Guide](docs/domains.md).
+- **Headless Mobile & E2EE Subpaths:** Opt-in `metagraph/mobile` (RSA+AES password encryption, lazy device catalogs, ranked stop latch, TOCTOU-safe uploads) and `metagraph/e2ee` (`Noise_XX_25519_AESGCM_SHA256`, binary XML codec, Encrypt-then-MAC media, `0o600` device state, lazy `ws`/`libsignal` peers). See [Mobile & E2EE Guide](docs/mobile-and-e2ee.md).
+- **Unified Transport & Self-Healing Registry:** Execute via `HttpTransport`, `BrowserTransport`, or `auto` routing over a 3-layer manifest store (`runtime > local/remote ETag override > bundled`) with single-flight `LiveDiscovery` recovery strictly on pre-execution drift (`stale_operation` / `schema_drift`).
+- **Actor-Safe Session & Protocol Engine:** Separate account UID from active actor ID, validate `expectedActorId` pre- and post-fetch, isolate `{ anonymous: true }` requests cleanly, strip anti-hijack prefixes safely (blocking `__proto__`/`constructor`/`prototype`), and surface a 12-category `MetaGraphError` taxonomy.
+- **Minimal Footprint & Zero-Dep CLI:** Only **4** core runtime dependencies, dual ESM + CJS with `.d.ts` / `.d.cts` passing `skipLibCheck: false`, strict TypeScript (`0 any`), and a built-in `metagraph` CLI (`harvest`, `diff`, `validate`).
 
 ---
 
@@ -68,13 +66,13 @@ Install directly from a [GitHub Release](https://github.com/Thanhh2615/metagraph
 
 ```bash
 # pnpm (recommended)
-pnpm add https://github.com/Thanhh2615/metagraph/releases/download/v0.1.0/metagraph-0.1.0.tgz
+pnpm add https://github.com/Thanhh2615/metagraph/releases/download/v0.2.0/metagraph-0.2.0.tgz
 
 # npm
-npm install https://github.com/Thanhh2615/metagraph/releases/download/v0.1.0/metagraph-0.1.0.tgz
+npm install https://github.com/Thanhh2615/metagraph/releases/download/v0.2.0/metagraph-0.2.0.tgz
 
 # yarn
-yarn add https://github.com/Thanhh2615/metagraph/releases/download/v0.1.0/metagraph-0.1.0.tgz
+yarn add https://github.com/Thanhh2615/metagraph/releases/download/v0.2.0/metagraph-0.2.0.tgz
 ```
 
 Every GitHub Release attaches a `SHA256SUMS.txt` file for tarball verification. To build from source instead:
@@ -85,13 +83,32 @@ cd metagraph
 pnpm install && pnpm run build
 ```
 
-Both ESM (`import { createMetaGraph } from 'metagraph'`) and CommonJS (`const { createMetaGraph } = require('metagraph')`) are supported out of the box.
+Dual ESM and CommonJS imports are supported across `metagraph`, `metagraph/mobile`, and `metagraph/e2ee`.
+
+---
+
+## Web Domains (`client.domains`)
+
+| Domain | Scope & Highlights | Guide |
+| --- | --- | --- |
+| `auth` | Cookie parsing/injection, credential login FSM, local RFC 6238 TOTP (`generateTotp`), batch UID liveness | [Web Domains — `auth`](docs/domains.md#1-auth--cookies-credentials-local-2fa--uid-liveness) |
+| `account` | Profile fields/sections, bulk route tokens, password/2FA rotation, `switchActor`, discovery scans | [Web Domains — `account`](docs/domains.md#2-account--profiles-security-2fa-rotation--actor-switching) |
+| `media` | Symlink/size-guarded `readSafeMediaFile`, photo upload, 3-step resumable `uploadVideo` & copyright precheck | [Web Domains — `media`](docs/domains.md#3-media--safe-file-guard-photos--3-step-resumable-video) |
+| `posts` | Personal, anonymous group, scheduled business, story, marketplace, and reel publishing + 11 feed modes | [Web Domains — `posts`](docs/domains.md#4-posts--publishing-reels-stories-marketplace--feeds) |
+| `comments` | Paginated comment reads, replies, anonymous group comments, video comments, and livestream pinning | [Web Domains — `comments`](docs/domains.md#5-comments--listing-threaded-replies--livestream-pinning) |
+| `interactions` | Canonical reactions (`REACTION_TYPE_IDS`), wall/group/story reshares, and story reactions/replies | [Web Domains — `interactions`](docs/domains.md#6-interactions--reactions-reshares--stories) |
+| `groups` | Vanity slug resolution, membership questions, cross-group feed, pending post/member moderation, roles | [Web Domains — `groups`](docs/domains.md#7-groups--discovery-membership-feeds--moderation) |
+| `pages` | Managed/switcher/ad listings, settings, REST + `ServerRedirect` name change, role invites/OTP removal | [Web Domains — `pages`](docs/domains.md#8-pages--listings-settings-name-change--admin-roles) |
+| `friends` | Paginated friends, search, requests, suggestions, birthday lookups, and spun birthday wishes | [Web Domains — `friends`](docs/domains.md#9-friends--directory-requests--birthday-wishes) |
+| `business` | `BusinessTokenStore`, `BusinessGraphClient` retry/origin guard, `summarizeAccountQuality`, 22 asset ops | [Web Domains — `business`](docs/domains.md#10-business--scoped-tokens-graph-client--account-quality) |
+| `recovery` | `account_lock` & `identity_verification` FSMs with `PhoneVerifier`, `CaptchaSolver`, `MailInbox` | [Web Domains — `recovery`](docs/domains.md#11-recovery--identity-lock--verification-state-machines) |
+| `livestream` | Broadcast lifecycle, `sendViewHeartbeat`, lazy FFmpeg RTMP streamer (`redactRtmpUrl`), session monitor | [Web Domains — `livestream`](docs/domains.md#12-livestream--broadcast-lifecycle-heartbeats--lazy-rtmp) |
 
 ---
 
 ## Quick Start
 
-### 1. Execute a typed operation
+### 1. Execute domain methods or raw persisted operations
 
 ```ts
 import { createMetaGraph } from 'metagraph';
@@ -112,14 +129,17 @@ const client = await createMetaGraph({
   },
 });
 
+const header = await client.domains.account.getProfileHeader('10001');
 const result = await client.execute<FeedPage>('feed.listItems', { count: 20 });
-console.log(result.data.edges.length, { healed: result.healed, docId: result.docId });
+console.log(header.name, result.data.edges.length, { healed: result.healed, docId: result.docId });
 ```
 
 ### 2. Handle structured errors
 
 ```ts
 import { MetaGraphError } from 'metagraph';
+
+declare const client: Awaited<ReturnType<typeof import('metagraph').createMetaGraph>>;
 
 try {
   await client.execute('account.updateBio', { bio: 'Hello' }, { expectedActorId: '10001' });
@@ -138,11 +158,18 @@ try {
 Wrap Playwright, Puppeteer, or Electron `WebContents` in `PageDriver` to unlock `BrowserTransport`, cold-start cookie harvesting, and `LiveDiscovery`:
 
 ```ts
-import type { PageDriver } from 'metagraph';
+import type { PageCookie, PageDriver } from 'metagraph';
 
-const pageDriver: PageDriver = {
-  evaluate: (script, args = []) =>
-    page.evaluate(({ s, a }) => (0, eval)(s)(...a), { s: script, a: args }),
+declare const page: {
+  evaluate<R>(fn: (arg: { s: string; a: readonly unknown[] }) => R, arg: { s: string; a: readonly unknown[] }): Promise<R>;
+  context(): { cookies(urls?: string[]): Promise<PageCookie[]> };
+  goto(url: string, opts?: { timeout?: number }): Promise<unknown>;
+  url(): string;
+};
+
+export const pageDriver: PageDriver = {
+  evaluate: <T = unknown>(script: string, args: readonly unknown[] = []) =>
+    page.evaluate(({ s, a }) => (0, eval)(s)(...a) as T, { s: script, a: args }),
   cookies: (urls) => page.context().cookies(urls ? [...urls] : undefined),
   goto: async (url, opts) => {
     await page.goto(url, { timeout: opts?.timeoutMs ?? 30_000 });
@@ -152,7 +179,7 @@ const pageDriver: PageDriver = {
 ```
 
 > [!TIP]
-> See [Getting Started](docs/getting-started.md) for full production setup (remote ETag sync, `persistOverrideFile`, `autoDiscover`, proxy config, and offline unit testing with fake adapters).
+> See [Getting Started](docs/getting-started.md), [Web Domains](docs/domains.md), and [Mobile & E2EE](docs/mobile-and-e2ee.md) for production setup, headless mobile flows, and E2EE channel examples.
 
 ---
 
@@ -160,7 +187,7 @@ const pageDriver: PageDriver = {
 
 ```mermaid
 flowchart LR
-    Caller["Caller"] --> Exec["GraphExecutor"]
+    Caller["Caller / client.domains"] --> Exec["GraphExecutor"]
     Exec --> Reg["OperationRegistry\n(Runtime > Override > Bundled)"]
     Exec --> Sess["SessionStore\n(CookieJar + Actor Guard + TTL)"]
     Exec --> Seam{"TransportAdapter Seam\n(http | browser | auto)"}
@@ -179,12 +206,16 @@ flowchart LR
 
 | Entrypoint | Format | Output | Declarations |
 | --- | --- | --- | --- |
-| `metagraph` | ESM (`import`) | `dist/index.js` (`144 KB`) | `dist/index.d.ts` (`35 KB`) |
-| `metagraph` | CJS (`require`) | `dist/index.cjs` (`147 KB`) | `dist/index.d.cts` (`35 KB`) |
-| `metagraph/cli` | ESM binary (`metagraph`) | `dist/cli/index.js` (`51 KB`) | — |
+| `metagraph` | ESM (`import`) | `dist/index.js` (`598.60 KB`) | `dist/index.d.ts` (`284.99 KB`) |
+| `metagraph` | CJS (`require`) | `dist/index.cjs` (`604.32 KB`) | `dist/index.d.cts` (`284.99 KB`) |
+| `metagraph/mobile` | ESM (`import`) | `dist/mobile/index.js` (`107.38 KB`) | `dist/mobile/index.d.ts` (`34.09 KB`) |
+| `metagraph/mobile` | CJS (`require`) | `dist/mobile/index.cjs` (`112.02 KB`) | `dist/mobile/index.d.cts` (`34.09 KB`) |
+| `metagraph/e2ee` | ESM (`import`) | `dist/e2ee/index.js` (`145.08 KB`) | `dist/e2ee/index.d.ts` (`48.60 KB`) |
+| `metagraph/e2ee` | CJS (`require`) | `dist/e2ee/index.cjs` (`151.10 KB`) | `dist/e2ee/index.d.cts` (`48.60 KB`) |
+| `metagraph/cli` | ESM binary (`metagraph`) | `dist/cli/index.js` (`52.46 KB`) | — |
 
 - **Runtime dependencies (4):** `axios`, `form-data`, `https-proxy-agent`, `socks-proxy-agent`
-- **Optional peer dependencies:** `ws`, `libsignal`, `fluent-ffmpeg`, `ffmpeg-static`
+- **Optional peer dependencies:** `ws`, `libsignal` (for `metagraph/e2ee` default socket/Signal peers), `fluent-ffmpeg`, `ffmpeg-static` (for `client.domains.livestream` default RTMP streaming)
 
 ---
 
@@ -210,11 +241,13 @@ Browse the full documentation hub at [docs/README.md](docs/README.md):
 | Section | Guide | Covers |
 | --- | --- | --- |
 | **Tutorial** | [Getting Started](docs/getting-started.md) | 5-minute setup, full production config, offline testing with fakes |
-| **Guide** | [Wire Profile](docs/wire-profile.md) | Complete `WireProfile` keys, defaults, and private override loading |
+| **Guide** | [Web Domains](docs/domains.md) | All 12 `client.domains` modules, signatures, options, and strict TS examples |
+| **Guide** | [Mobile & E2EE](docs/mobile-and-e2ee.md) | `metagraph/mobile`, `metagraph/e2ee`, password/media crypto, optional peers |
+| **Guide** | [Wire Profile](docs/wire-profile.md) | `WireProfile`, `MobileWireProfile`, `E2EEWireProfile` defaults & overrides |
 | **Guide** | [Registry & Discovery](docs/registry-and-discovery.md) | `OperationSpec` schema, merge order, ETag + TTL sync, `LiveDiscovery` |
 | **Guide** | [Transports & Sessions](docs/transport-and-sessions.md) | `HttpTransport`, proxy/TLS, Playwright/Puppeteer/Electron drivers, actor safety |
 | **Guide** | [Error Handling](docs/error-handling.md) | 12-category `MetaGraphError` matrix, recovery recipes, `allowErrorFrames` |
-| **Reference** | [API Reference](docs/api-reference.md) | Complete signatures, options, defaults, and exported TypeScript types |
+| **Reference** | [API Reference](docs/api-reference.md) | Complete signatures, options, defaults, and exported TypeScript symbols |
 | **Reference** | [CLI Reference](docs/cli-reference.md) | Flags, `ManifestDiffReport` JSON schema, exit codes, CI workflow |
 | **Explanation** | [Architecture](docs/architecture.md) | 4 deep seams, request/self-healing sequence diagram, directory layout |
 
@@ -224,7 +257,7 @@ Browse the full documentation hub at [docs/README.md](docs/README.md):
 
 ```bash
 pnpm run typecheck   # Strict tsc --noEmit (exactOptionalPropertyTypes, noUncheckedIndexedAccess)
-pnpm run lint        # ESLint 9 (max-depth: 2, zero any, no-console in core/registry)
+pnpm run lint        # ESLint 9 (max-depth: 2, zero any, no-console in core/registry/domains/mobile/e2ee)
 pnpm test            # Vitest unit & contract test suite (100% offline, fake adapters)
 pnpm run build       # Dual ESM/CJS bundle, .d.ts/.d.cts declarations, and CLI binary
 ```

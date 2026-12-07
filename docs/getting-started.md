@@ -9,10 +9,10 @@ This guide walks through installing MetaGraph, configuring a `WireProfile`, crea
 Requires **Node.js `>= 20.0.0`**.
 
 ```bash
-pnpm add https://github.com/Thanhh2615/metagraph/releases/download/v0.1.0/metagraph-0.1.0.tgz
+pnpm add https://github.com/Thanhh2615/metagraph/releases/download/v0.2.0/metagraph-0.2.0.tgz
 ```
 
-To verify tarball integrity before installing, download `metagraph-0.1.0.tgz` and `SHA256SUMS.txt` from the release page:
+To verify tarball integrity before installing, download `metagraph-0.2.0.tgz` and `SHA256SUMS.txt` from the release page:
 
 ```bash
 sha256sum -c SHA256SUMS.txt
@@ -135,6 +135,8 @@ console.log(result.data.edges.length, result.transport, result.healed);
 
 > [!NOTE]
 > The conditional spread `...(cookies.length > 0 ? { cookies } : {})` satisfies strict TypeScript with `exactOptionalPropertyTypes: true`.
+>
+> Looking for typed domain workflows instead of raw `client.execute(...)`? Call any of the 12 domain facades on `client.domains` (`auth`, `account`, `media`, `posts`, `comments`, `interactions`, `groups`, `pages`, `friends`, `business`, `recovery`, `livestream`) — see [Web Domains](domains.md) and [Mobile & E2EE](mobile-and-e2ee.md).
 
 ---
 
@@ -187,6 +189,8 @@ const client = await createMetaGraph({
     },
   },
 });
+
+console.log(client.registry.listKeys().length);
 ```
 
 When `drivers.page` is supplied, `session.cookies` is optional — `SessionStore` automatically harvests live cookies and tokens on first use.

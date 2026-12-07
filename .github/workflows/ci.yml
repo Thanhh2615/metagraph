@@ -53,5 +53,5 @@ jobs:
 
       - name: Smoke test ESM and CJS bundles
         run: |
-          node --input-type=module -e "import { createMetaGraph } from './dist/index.js'; const c = await createMetaGraph(); console.log('ESM_OK', c.registry.listKeys().length);"
-          node --input-type=commonjs -e "const { createMetaGraph } = require('./dist/index.cjs'); createMetaGraph().then(c => console.log('CJS_OK', c.registry.listKeys().length));"
+          node --input-type=module -e "import { createMetaGraph } from 'metagraph'; import { createMobileClient } from 'metagraph/mobile'; import { createE2EEChannel } from 'metagraph/e2ee'; const c = await createMetaGraph(); const m = createMobileClient(); const e = createE2EEChannel(); console.log('ESM_OK', c.registry.listKeys().length, typeof m.auth.loginRestFlow, typeof e.connect);"
+          node --input-type=commonjs -e "const { createMetaGraph } = require('metagraph'); const { createMobileClient } = require('metagraph/mobile'); const { createE2EEChannel } = require('metagraph/e2ee'); Promise.resolve(createMetaGraph()).then(c => console.log('CJS_OK', c.registry.listKeys().length, typeof createMobileClient, typeof createE2EEChannel));"

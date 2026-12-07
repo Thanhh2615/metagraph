@@ -1,14 +1,14 @@
 # API Reference
 
-All runtime values and TypeScript types are exported from the root package entrypoint (`metagraph`). The subpath `metagraph/cli` exposes the standalone CLI binary (`metagraph`).
+All root runtime values and TypeScript types are exported from `'metagraph'`. Subpaths expose `'metagraph/mobile'`, `'metagraph/e2ee'`, and the standalone binary `'metagraph/cli'`. For task-oriented guides, see [Web Domains](domains.md) and [Mobile & E2EE](mobile-and-e2ee.md).
 
-**Contents:** [Entrypoint](#entrypoint-createmetagraphoptions) &middot; [Execution](#execution-graphexecutor) &middot; [Registry](#registry-operationregistry) &middot; [Sessions](#sessions-sessionstore--cookiejar) &middot; [Transports & Drivers](#transports--host-drivers) &middot; [Protocol & Errors](#protocol--errors) &middot; [Utilities](#utilities)
+**Contents:** [Entrypoint (`metagraph`)](#entrypoint-createmetagraphoptions) &middot; [Domains & Shared Seams](#domains--shared-seams) &middot; [Execution](#execution-graphexecutor) &middot; [Registry](#registry-operationregistry) &middot; [Sessions](#sessions-sessionstore--cookiejar) &middot; [Transports & Drivers](#transports--host-drivers) &middot; [Protocol & Errors](#protocol--errors) &middot; [Utilities](#utilities) &middot; [Mobile (`metagraph/mobile`)](#mobile-subpath-metagraphmobile) &middot; [E2EE (`metagraph/e2ee`)](#e2ee-subpath-metagraphe2ee)
 
 ---
 
 ## Entrypoint: `createMetaGraph(options?)`
 
-Async factory that wires `WireProfile`, `OperationRegistry`, `SessionStore`, `HttpTransport`, optional `BrowserTransport` + `LiveDiscovery`, and `GraphExecutor`.
+Async factory that wires `WireProfile`, `OperationRegistry`, `SessionStore`, `HttpTransport`, optional `BrowserTransport` + `LiveDiscovery`, `GraphExecutor`, and all 12 domain modules on `client.domains`.
 
 ```ts
 function createMetaGraph(options?: MetaGraphOptions): Promise<MetaGraphClient>;
@@ -26,6 +26,8 @@ function createMetaGraph(options?: MetaGraphOptions): Promise<MetaGraphClient>;
 | `drivers.page` | `PageDriver` | `undefined` | Browser adapter enabling `BrowserTransport` and `LiveDiscovery` |
 | `drivers.logger` | `Logger` | `NOOP_LOGGER` | Structured logger (`debug`, `info`, `warn`, `error`) |
 | `drivers.mailInbox` | `MailInbox` | `undefined` | Optional async mailbox driver for verification workflows |
+| `drivers.phoneVerifier` | `PhoneVerifier` | `undefined` | Optional SMS number allocator/poller for recovery verification |
+| `drivers.captchaSolver` | `CaptchaSolver` | `undefined` | Optional captcha solver driver for auth/recovery challenges |
 | `proxy` | `ProxyConfig` | `undefined` | HTTP/HTTPS/SOCKS proxy settings (`insecureTls` defaults to `false`, `forceIpv4` to `true`) |
 | `registry` | `RegistryOptions & { autoDiscover?: boolean; syncOnInit?: boolean; discoveryTimeoutMs?: number }` | bundled `registry/` | Bundled map/dir, local/remote overrides, `persistOverrideFile`, `onOperationUpdated` |
 | `timeoutMs` | `number` | `30_000` | Default per-request timeout in milliseconds |
@@ -38,8 +40,38 @@ function createMetaGraph(options?: MetaGraphOptions): Promise<MetaGraphClient>;
 | `profile` | `WireProfile` | Resolved immutable wire profile |
 | `registry` | `OperationRegistry` | 3-layer operation manifest store |
 | `session` | `SessionStore` | Cookie jar, actor context, and token cache |
+| `httpTransport` | `HttpTransport` | Underlying pure-Node HTTP transport |
 | `executor` | `GraphExecutor` | Underlying execution coordinator |
+| `domains` | `DomainModules` | Bound facades for all 12 web domains (`auth`..`livestream`) |
 | `execute` | `<T = unknown>(opKey: string, variables?: Readonly<Record<string, unknown>>, options?: ExecuteOptions) => Promise<ExecutionResult<T>>` | Shorthand for `executor.execute(...)` |
+
+---
+
+## Domains & Shared Seams
+
+`createDomains(ctx: DomainContext): DomainModules` constructs all 12 domain facades on `client.domains`. Every domain is also re-exported as a tree-shakeable namespace, bound factory, and interface from `'metagraph'` (see [Web Domains](domains.md) for methods & inputs):
+
+| Namespace | Bound Factory | Facade Type |
+| --- | --- | --- |
+| `auth` | `createAuthDomain` | `AuthDomain` |
+| `account` | `createAccountDomain` | `AccountDomain` |
+| `media` | `createMediaDomain` | `MediaDomain` |
+| `posts` | `createPostsDomain` | `PostsDomain` |
+| `comments` | `createCommentsDomain` | `CommentsDomain` |
+| `interactions` | `createInteractionsDomain` | `InteractionsDomain` |
+| `groups` | `createGroupsDomain` | `GroupsDomain` |
+| `pages` | `createPagesDomain` | `PagesDomain` |
+| `friends` | `createFriendsDomain` | `FriendsDomain` |
+| `business` | `createBusinessDomain` | `BusinessDomain` |
+| `recovery` | `createRecoveryDomain` | `RecoveryDomain` |
+| `livestream` | `createLivestreamDomain` | `LivestreamDomain` |
+
+### Shared Domain Helpers & Types
+
+- **Context & Guards (`DomainContext`, `DomainCallOptions`, `DomainExecutor`, `ConnectionSlice`):** `toExecuteOptions`, `requireNonEmpty`, `requirePositiveId`, `readPath`, `sleepAbortable`, `extractConnection`, `parseCompactCount`.
+- **Pagination (`CursorPageResult`, `PaginateCursorOptions`, `PaginateCursorResult`):** `paginateCursor`.
+- **Feedback IDs (`CommentIdentity`, `NormalizeCommentOptions`):** `encodeFeedbackId`, `decodeFeedbackId`, `extractFeedbackId`, `encodeApprovalTargetId`, `normalizeCommentIdentity`.
+- **Text, Spintax & Mentions (`FormattedCommentMessage`, `MentionNameResolver`, `MentionRange`, `SpinTextOptions`):** `formatCommentMessage`, `spinText`, `buildMentionMessage`, `extractMentionIds`, `toRichTextBlocks`, `convertDigitsToKeycaps`, `createClientMutationId`.
 
 ---
 
@@ -146,16 +178,16 @@ interface ExecutionResult<T = unknown> {
 
 ## Transports & Host Drivers
 
-- **`HttpTransport`** (`new HttpTransport(options?: HttpTransportOptions)`) — Implements `TransportAdapter` (`name: 'http'`) plus `fetchPage(...) => Promise<FetchedPageResponse>`.
+- **`HttpTransport`** (`new HttpTransport(options?: HttpTransportOptions)`) — Implements `TransportAdapter` (`name: 'http'`), `fetchPage(...) => Promise<FetchedPageResponse>`, and `requestRaw(options: RawHttpRequestOptions) => Promise<RawWireResponse>`. Also exports `buildGraphFormBody`.
 - **`BrowserTransport`** (`new BrowserTransport(options: BrowserTransportOptions)`) — Implements `TransportAdapter` (`name: 'browser'`) plus `harvestSession(options?: HarvestSessionOptions) => Promise<HarvestedBrowserSession>`.
 - **`NOOP_LOGGER`** — Silent default `Logger` implementation.
-- **Types:** `TransportAdapter`, `TransportMode`, `GraphRequest`, `PageDriver`, `Logger`, `MailInbox`, `MailMessage`, `ProxyConfig`, `DomainModules`.
+- **Types:** `TransportAdapter`, `TransportMode`, `GraphRequest`, `RawHttpMethod`, `RawHttpRequestOptions`, `RawResponseType`, `PageDriver`, `Logger`, `MailInbox`, `MailMessage`, `PhoneVerifier`, `PhoneNumberAllocation`, `CaptchaSolver`, `CaptchaChallenge`, `ProxyConfig`.
 
 ---
 
 ## Protocol & Errors
 
-- **`DEFAULT_WIRE_PROFILE`** (`WireProfile`) & **`mergeWireProfile(override?: WireProfileOverride): WireProfile`** — See [Wire Profile](wire-profile.md) for every field and default.
+- **`DEFAULT_WIRE_PROFILE`** (`WireProfile`), **`DEFAULT_HTML_TOKEN_PATTERNS`**, **`DEFAULT_TOKEN_PATTERNS`**, and **`mergeWireProfile(override?: WireProfileOverride): WireProfile`** — See [Wire Profile](wire-profile.md) for every field and default.
 - **`parseWireResponse(raw: RawWireResponse, options?: ParseWireOptions): ParsedWireResponse`** — Strips anti-hijack prefix, rejects HTTP `>= 400` / HTML / empty `{ payload: {} }`, parses NDJSON or concatenated JSON, merges `@defer` / `@stream` patches safely, and surfaces numeric legacy error envelopes.
 - **`extractByPaths<T = unknown>(root: unknown, paths?: readonly string[]): T`** — Resolves the first existing dot-notation path across `root`.
 - **`MetaGraphError`** — Typed error class with `category: MetaGraphErrorCategory`, `code?`, `subcode?`, `httpStatus?`, `traceId?`, `operationKey?`, `retryable`, `preExecution`, `details?`.
@@ -171,6 +203,32 @@ interface ExecutionResult<T = unknown> {
 | `SingleFlight<T>` | `run(key, fn)`, `has(key)`, `size` | Keyed in-flight promise deduplicator |
 | `getMimeType` | `(filePathOrExt: string) => string` | Maps file path or extension to MIME type |
 | `getExtensionForMime` | `(mimeType: string) => string \| undefined` | Reverse MIME-to-extension lookup |
+
+---
+
+## Mobile Subpath (`metagraph/mobile`)
+
+See [Mobile & E2EE Guide](mobile-and-e2ee.md#1-mobile-client-metagraphmobile) for usage examples and security guarantees.
+
+| Subsystem | Exported Runtime Values | Exported Types |
+| --- | --- | --- |
+| Client & facade | `createMobileClient`, `MobileHttpClient`, `classifyMobileErrors`, `parseMobileFrames` | `MobileClient`, `MobileClientOptions`, `MobileGraphQLCallOptions`, `MobileRestCallOptions`, `MobileUploadCallOptions`, `MobileGetCallOptions`, `MobileBinaryCallOptions`, `MobileGraphPurpose`, `MobileRetryPolicy`, `MobileStopReason`, `MobileStopState`, `MobileOperationLookup` |
+| Profile & devices | `DEFAULT_MOBILE_PROFILE`, `mergeMobileProfile`, `resolveMobileOperation`, `loadDeviceCatalog`, `pickRandomDevice`, `generateMobileUserAgent` | `MobileWireProfile`, `MobileWireProfileOverride`, `MobileDeviceProfile`, `MobileUserAgentOptions` |
+| Auth & password crypto | `fetchPasswordKey`, `loginScreenFlow`, `loginRestFlow`, `getSessionCookies`, `switchProfile`, `encryptMobilePasswordV1`, `encryptMobilePasswordV2`, `parseMobilePasswordEnvelope`, `parseScreenResponse`, `extractActionName`, `extractScreenActionString`, `extractTwoFactorContext` | `MobileCredentials`, `MobileLoginResult`, `MobileSessionCookie`, `MobileSessionCookiesResult`, `MobilePasswordKey`, `MobilePasswordEncryptOptions`, `ParsedMobilePasswordEnvelope`, `ParsedScreenResponse`, `MobileErrorAttribution`, `MobileErrorClass`, `MobileScreenFunction`, `MobileScreenState`, `MobileScreenEmbeddedPayload`, `MobileScreenProp`, `TwoFactorFlowContext` |
+| Account, friends, posts, media | `getCurrentUser`, `sendFriendRequest`, `captureSafeMediaFile`, `hasSymlinkAncestor`, `uploadPhoto`, `uploadPhotoBatch`, `uploadVideoStart`, `connectVideoUploadServer`, `uploadVideoChunk`, `uploadVideoTransfer`, `uploadVideoComplete`, `getRankerRequestId`, `createPersonalPost`, `cleanupVerifiedMedia` | `MobileCurrentUser`, `MobileFriendRequestResult`, `MobileFileIdentity`, `MobilePhotoAttachment`, `MobilePostPrivacy`, `MobileCreatePostInput`, `MobileCreatePostResult`, `MobileCleanupOutcome`, `MobileUploadPhotoInput`, `MobileUploadPhotoResult`, `MobileMediaBatchResult`, `MobileUploadVideoResult`, `MobileVideoStartOptions`, `MobileVideoStartResult`, `MobileVideoConnectOptions`, `MobileVideoConnectResult`, `MobileVideoChunkOptions`, `MobileVideoChunkResult`, `MobileVideoTransferOptions`, `MobileVideoTransferResult`, `MobileVideoMetadata` |
+
+---
+
+## E2EE Subpath (`metagraph/e2ee`)
+
+See [Mobile & E2EE Guide](mobile-and-e2ee.md#2-e2ee-messaging-metagraphe2ee) for usage examples and optional peer dependency setup (`ws`, `libsignal`).
+
+| Subsystem | Exported Runtime Values | Exported Types |
+| --- | --- | --- |
+| Channel & delivery | `createE2EEChannel`, `E2EEChannel`, `RETRY_JOURNAL_MAX_BYTES`, `RETRY_JOURNAL_MAX_ENTRIES`, `RETRY_JOURNAL_TTL_MS`, `RetryJournal`, `canonicalDeviceJid`, `classifyDeviceFailure`, `computeParticipantHash` | `E2EEChannelOptions`, `E2EEConnectOptions`, `E2EESendMediaOptions`, `E2EESendResult`, `ChatState`, `DeviceCoverage`, `DeviceFailure`, `DeviceFailureStage`, `DeviceSnapshot`, `MessageFanout`, `ReplyToMeta`, `RetryEntry`, `RetryJournalOptions` |
+| Profile, JID & token dict | `DEFAULT_E2EE_PROFILE`, `mergeE2EEProfile`, `BINARY_TAG`, `DEFAULT_TOKEN_DICTIONARY`, `buildReverseTokenLookup`, `loadTokenDictionary`, `validateTokenDictionary`, `formatProtocolAddress`, `jidToProtocolAddress`, `normalizeThreadToJid`, `parsePeerJid`, `samePeerDevice`, `samePeerUser`, `toBarePeerJid`, `uniqueJids` | `E2EEWireProfile`, `E2EEWireProfileOverride`, `E2EEMediaHkdfInfo`, `E2EERegistrationProfile`, `TokenDictionary`, `ReverseTokenLookup`, `ParsedPeerJid`, `ProtocolAddressParts` |
+| Binary XML & Protobuf | `BinaryDecoder`, `findChildNode`, `findDescendantNode`, `parseDeviceListNode`, `parsePreKeyBundleNode`, `unmarshalNode`, `buildUnifiedSessionId`, `encodeIq`, `encodeKeepAlive`, `encodeNode`, `encodePackedString`, `encodePreKeyUpload`, `encodePresenceAvailable`, `encodePrimingNode`, `encodeSetPassive`, `marshalNode`, `ProtoWriter`, `encodeAudioMessage`, `encodeClientPayload`, `encodeDocumentMessage`, `encodeImageMessage`, `encodeMessageApplication`, `encodeMessageTransport`, `encodeSignedIdentityList`, `encodeTextMessage`, `encodeVideoMessage`, `readLengthDelimitedField` | `BinaryDecoderOptions`, `BinaryEncoderOptions`, `BinaryNode`, `BinaryNodeContent`, `EncodableNodeContent`, `ClientPayloadOptions` |
+| Noise, Signal & media crypto | `KEEPALIVE_FRAME`, `MAX_NOISE_COUNTER`, `MAX_NOISE_FRAME_LENGTH`, `NoiseCipher`, `NoiseFrameReader`, `NoiseHandshake`, `buildNoiseNonce`, `computeX25519SharedSecret`, `deriveX25519PublicKey`, `encodeNoiseFrame`, `generateX25519KeyPair`, `performNoiseClientHandshake`, `performNoiseServerHandshake`, `E2EESocket`, `loadDefaultWebSocketFactory`, `DeviceKeyStore`, `generatePreKeys`, `generateSignedPreKey`, `loadDefaultSignalBackend`, `validatePeerBundle`, `withPeerLock`, `decryptE2EEMedia`, `encryptE2EEMedia`, `inferE2EEMediaType`, `uploadEncryptedMedia` | `KeyPairBytes`, `NoiseClientHandshakeOptions`, `NoiseClientHandshakeResult`, `NoiseFrameReaderOptions`, `NoiseServerHandshakeOptions`, `NoiseServerHandshakeResult`, `NoiseStreamIo`, `E2EESocketConnectOptions`, `E2EESocketOptions`, `WebSocketFactory`, `WebSocketLike`, `DeviceStateSnapshot`, `RawPreKeyBundle`, `SignalBackend`, `SignalSessionRecord`, `DecryptMediaOptions`, `EncryptMediaOptions`, `EncryptedMediaResult`, `MediaFields`, `MediaTypeKey`, `MediaUploadConfig`, `UploadEncryptedMediaParams`, `UploadedMediaResult` |
 
 ---
 
