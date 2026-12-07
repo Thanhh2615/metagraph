@@ -36,7 +36,7 @@ node dist/cli/index.js validate ./registry
 - **File size budget:** Keep every file under `src/` at `<= 250` LOC (soft target) and strictly `<= 350` LOC (enforced by `test/core/package-hygiene.test.ts`).
 - **Function clarity:** Target `4-35` LOC for imperative logic, max nesting depth `2`, and guard clauses at the top of each function.
 - **Strict TypeScript:** Zero `any`, zero `!` non-null assertions, and zero blind `as X` casts. Respect `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess`.
-- **Logging hygiene:** Never use `console.log` in library modules (`src/core/`, `src/registry/`). Emit structured English logs through the injected `Logger` interface without emojis.
+- **Logging hygiene:** Never use `console.log` in library modules (`src/api/`, `src/client.ts`, `src/core/`, `src/registry/`, `src/domains/`, `src/mobile/`, `src/e2ee/`, `src/index.ts`). Emit structured English logs through the injected `Logger` interface without emojis.
 - **Dependency discipline:** Keep runtime `dependencies` strictly to the approved minimal set unless discussed and approved first.
 - **No proprietary endpoints or secrets:** Keep all committed manifests, fixtures, and `DEFAULT_WIRE_PROFILE` defaults strictly generic and synthetic. Never commit real session cookies, tokens, credentials, or private HAR captures.
 - **Commit style:** Follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `chore:`).

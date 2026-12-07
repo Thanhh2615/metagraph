@@ -32,6 +32,8 @@ export default tseslint.config(
   },
   {
     files: [
+      'src/api/**/*.ts',
+      'src/client.ts',
       'src/core/**/*.ts',
       'src/registry/**/*.ts',
       'src/domains/**/*.ts',

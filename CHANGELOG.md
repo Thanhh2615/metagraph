@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Top-Level OOP Facade (`MetaGraph` & `*Api` Modules):** Added the `MetaGraph` client class (`MetaGraph.create(options?)`) and `createApiModules(domains)` exposing 16 familiar top-level API classes directly on `client` (`auth`, `account`, `setting`, `upload`, `post`, `comment`, `reaction`, `share`, `story`, `group`, `page`, `friend`, `business`, `recovery`, `livestream`, `utils`) while preserving `createMetaGraph(options?)` and `client.domains.*` for backwards compatibility.
+
 ### Changed
+- **Client Contract (`MetaGraphClient`):** Extended `MetaGraphClient` with `ApiModules` (adding the 16 required `*Api` properties for direct interface implementers or manual mocks; `createMetaGraph()` callers remain backwards-compatible).
 - **License:** Changed project license from `MIT` to `AGPL-3.0-only` ([LICENSE](LICENSE)) with dual commercial licensing option via maintainer contact; prior tagged releases (`v0.1.0`, `v0.2.0`) remain licensed under `MIT`.
 
 ## [0.2.0] - 2026-12-07

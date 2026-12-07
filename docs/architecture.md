@@ -77,7 +77,9 @@ For the full 12-category error table and recovery examples, see [Error Handling]
 
 ```text
 src/
-├── index.ts                 # Public createMetaGraph factory, core + domain re-exports
+├── index.ts                 # Explicit root barrel exporting MetaGraph, *Api classes, core & domains
+├── client.ts                # MetaGraph class, MetaGraphClient, createMetaGraph bootstrap
+├── api/                     # 16 top-level familiar *Api OOP facades over DomainModules
 ├── core/
 │   ├── protocol/            # wire-profile, default-patterns, errors, json-scanner, response-parser
 │   ├── session/             # cookie-jar, token-extractor, session-store

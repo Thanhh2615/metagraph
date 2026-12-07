@@ -8,10 +8,30 @@ All root runtime values and TypeScript types are exported from `'metagraph'`. Su
 
 ## Entrypoint: `createMetaGraph(options?)`
 
-Async factory that wires `WireProfile`, `OperationRegistry`, `SessionStore`, `HttpTransport`, optional `BrowserTransport` + `LiveDiscovery`, `GraphExecutor`, and all 12 domain modules on `client.domains`.
+`MetaGraph.create(options?)` (and its equivalent async factory `createMetaGraph(options?)`) returns a `MetaGraph` instance (`implements MetaGraphClient`) that wires `WireProfile`, `OperationRegistry`, `SessionStore`, `HttpTransport`, optional `BrowserTransport` + `LiveDiscovery`, `GraphExecutor`, all 16 familiar top-level `*Api` modules, and the 12 underlying facades on `client.domains`.
 
 ```ts
-function createMetaGraph(options?: MetaGraphOptions): Promise<MetaGraphClient>;
+class MetaGraph implements MetaGraphClient {
+  constructor(parts: {
+    readonly profile: WireProfile;
+    readonly registry: OperationRegistry;
+    readonly session: SessionStore;
+    readonly httpTransport: HttpTransport;
+    readonly executor: GraphExecutor;
+    readonly domains: DomainModules;
+  });
+  static create(options?: MetaGraphOptions): Promise<MetaGraph>;
+  readonly profile: WireProfile;
+  readonly registry: OperationRegistry;
+  readonly session: SessionStore;
+  readonly httpTransport: HttpTransport;
+  readonly executor: GraphExecutor;
+  readonly domains: DomainModules;
+  readonly execute: MetaGraphClient['execute'];
+  // Plus all 16 top-level ApiModules properties (`auth`, `account`, ..., `utils`)
+}
+
+function createMetaGraph(options?: MetaGraphOptions): Promise<MetaGraph>;
 ```
 
 ### `MetaGraphOptions`
@@ -43,7 +63,34 @@ function createMetaGraph(options?: MetaGraphOptions): Promise<MetaGraphClient>;
 | `httpTransport` | `HttpTransport` | Underlying pure-Node HTTP transport |
 | `executor` | `GraphExecutor` | Underlying execution coordinator |
 | `domains` | `DomainModules` | Bound facades for all 12 web domains (`auth`..`livestream`) |
+| `auth`, `account`, `setting`, `upload`, `post`, `comment`, `reaction`, `share`, `story`, `group`, `page`, `friend`, `business`, `recovery`, `livestream`, `utils` | `ApiModules` (`*Api` classes) | Familiar top-level OOP facades delegating directly to `domains` |
 | `execute` | `<T = unknown>(opKey: string, variables?: Readonly<Record<string, unknown>>, options?: ExecuteOptions) => Promise<ExecutionResult<T>>` | Shorthand for `executor.execute(...)` |
+
+### Top-Level OOP API Modules (`ApiModules`)
+
+`createApiModules(domains: DomainModules): ApiModules` instantiates all 16 top-level `*Api` wrapper classes exposed directly on `MetaGraph`:
+
+| Client Property | Class | Backing Domain(s) |
+| --- | --- | --- |
+| `client.auth` | `AuthApi` | `domains.auth` |
+| `client.account` | `AccountApi` | `domains.account` |
+| `client.setting` | `SettingApi` | `domains.account` |
+| `client.upload` | `UploadApi` | `domains.media` |
+| `client.post` | `PostApi` | `domains.posts` |
+| `client.comment` | `CommentApi` | `domains.comments` |
+| `client.reaction` | `ReactionApi` | `domains.interactions` |
+| `client.share` | `ShareApi` | `domains.interactions` |
+| `client.story` | `StoryApi` | `domains.interactions`, `domains.posts` |
+| `client.group` | `GroupApi` | `domains.groups` |
+| `client.page` | `PageApi` | `domains.pages` |
+| `client.friend` | `FriendApi` | `domains.friends` |
+| `client.business` | `BusinessApi` | `domains.business` |
+| `client.recovery` | `RecoveryApi` | `domains.recovery` |
+| `client.livestream` | `LivestreamApi` | `domains.livestream` |
+| `client.utils` | `UtilsApi` | `domains.account`, `domains.media`, `domains.interactions`, text helpers |
+
+> [!NOTE]
+> `MetaGraphClient` extends `ApiModules` (manual `MetaGraphClient` implementers or mocks must supply all 16 `*Api` properties; `createMetaGraph()` / `MetaGraph.create()` callers stay backwards-compatible). Methods on `*Api` classes are standard OOP prototype methods and must be called with their receiver (`client.post.postToPersonal(...)`), whereas `client.execute` and `client.domains.*` remain pre-bound for destructuring.
 
 ---
 

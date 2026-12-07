@@ -47,7 +47,7 @@ function findLineMatches(content: string, pattern: RegExp, relPath: string): str
 }
 
 describe('package hygiene and bundled registry integrity', () => {
-  it('enforces per-file LOC ceiling, strict typing, zero console.log in core/registry/domains/index, and zero obfuscation', async () => {
+  it('enforces per-file LOC ceiling, strict typing, zero console.log in api/client/core/registry/domains/mobile/e2ee/index, and zero obfuscation', async () => {
     const srcTsFiles = (await walkFiles(join(PACKAGE_ROOT, 'src'))).filter((filePath) =>
       filePath.endsWith('.ts'),
     );
@@ -70,6 +70,8 @@ describe('package hygiene and bundled registry integrity', () => {
       obfuscationViolations.push(...findLineMatches(content, OBFUSCATION_PATTERN, relPath));
 
       if (
+        relPath.startsWith('src/api/') ||
+        relPath === 'src/client.ts' ||
         relPath.startsWith('src/core/') ||
         relPath.startsWith('src/registry/') ||
         relPath.startsWith('src/domains/') ||

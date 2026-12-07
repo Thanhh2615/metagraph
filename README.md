@@ -108,16 +108,18 @@ Dual ESM and CommonJS imports are supported across `metagraph`, `metagraph/mobil
 
 ## Quick Start
 
-### 1. Execute domain methods or raw persisted operations
+### 1. Execute top-level API methods or raw persisted operations
+
+`MetaGraph.create(...)` (or `createMetaGraph(...)`) exposes 16 familiar top-level OOP APIs (`client.auth`, `client.account`, `client.post`, `client.group`, etc.). The underlying `client.domains.*` facades remain available for backwards compatibility.
 
 ```ts
-import { createMetaGraph } from 'metagraph';
+import { MetaGraph } from 'metagraph';
 
 interface FeedPage {
   readonly edges: readonly { readonly node: { readonly id: string } }[];
 }
 
-const client = await createMetaGraph({
+const client = await MetaGraph.create({
   wireProfile: {
     origins: { web: 'https://your-host.example' },
   },
@@ -129,9 +131,10 @@ const client = await createMetaGraph({
   },
 });
 
-const header = await client.domains.account.getProfileHeader('10001');
+const header = await client.account.scanProfileHeader('10001');
+const published = await client.post.postToPersonal({ message: 'Hello MetaGraph' });
 const result = await client.execute<FeedPage>('feed.listItems', { count: 20 });
-console.log(header.name, result.data.edges.length, { healed: result.healed, docId: result.docId });
+console.log(header.name, published.postId, result.data.edges.length, { healed: result.healed, docId: result.docId });
 ```
 
 ### 2. Handle structured errors
@@ -206,8 +209,8 @@ flowchart LR
 
 | Entrypoint | Format | Output | Declarations |
 | --- | --- | --- | --- |
-| `metagraph` | ESM (`import`) | `dist/index.js` (`598.60 KB`) | `dist/index.d.ts` (`284.99 KB`) |
-| `metagraph` | CJS (`require`) | `dist/index.cjs` (`604.32 KB`) | `dist/index.d.cts` (`284.99 KB`) |
+| `metagraph` | ESM (`import`) | `dist/index.js` (`631.43 KB`) | `dist/index.d.ts` (`319.70 KB`) |
+| `metagraph` | CJS (`require`) | `dist/index.cjs` (`637.69 KB`) | `dist/index.d.cts` (`319.70 KB`) |
 | `metagraph/mobile` | ESM (`import`) | `dist/mobile/index.js` (`107.38 KB`) | `dist/mobile/index.d.ts` (`34.09 KB`) |
 | `metagraph/mobile` | CJS (`require`) | `dist/mobile/index.cjs` (`112.02 KB`) | `dist/mobile/index.d.cts` (`34.09 KB`) |
 | `metagraph/e2ee` | ESM (`import`) | `dist/e2ee/index.js` (`145.08 KB`) | `dist/e2ee/index.d.ts` (`48.60 KB`) |
