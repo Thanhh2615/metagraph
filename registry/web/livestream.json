@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "revision": "0.2.0",
+  "domain": "livestream",
+  "operations": {
+    "livestream.create": {
+      "friendlyName": "LivestreamCreateMutation",
+      "kind": "mutation",
+      "docId": "1000000000006501",
+      "moduleHint": "LivestreamCreateMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": {
+        "scale": 1
+      },
+      "responsePaths": [
+        "data.video_create",
+        "data.video",
+        "data"
+      ]
+    },
+    "livestream.ready": {
+      "friendlyName": "LivestreamReadyBroadcastMutation",
+      "kind": "mutation",
+      "docId": "1000000000006502",
+      "moduleHint": "LivestreamReadyBroadcastMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": {
+        "scale": 1
+      },
+      "responsePaths": [
+        "data.video_broadcast_ready",
+        "data"
+      ]
+    },
+    "livestream.status": {
+      "friendlyName": "LivestreamBroadcastStatusQuery",
+      "kind": "query",
+      "docId": "1000000000006503",
+      "moduleHint": "LivestreamBroadcastStatusQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": {
+        "scale": 1
+      },
+      "responsePaths": [
+        "data.node",
+        "data.video",
+        "data"
+      ]
+    },
+    "livestream.editTitle": {
+      "friendlyName": "LivestreamEditTitleMutation",
+      "kind": "mutation",
+      "docId": "1000000000006504",
+      "moduleHint": "LivestreamEditTitleMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": {
+        "scale": 1
+      },
+      "responsePaths": [
+        "data.video_edit_title",
+        "data"
+      ]
+    },
+    "livestream.editMetadata": {
+      "friendlyName": "LivestreamEditMetadataMutation",
+      "kind": "mutation",
+      "docId": "1000000000006505",
+      "moduleHint": "LivestreamEditMetadataMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": {
+        "scale": 1
+      },
+      "responsePaths": [
+        "data.video_edit_metadata",
+        "data"
+      ]
+    },
+    "livestream.end": {
+      "friendlyName": "LivestreamEndBroadcastMutation",
+      "kind": "mutation",
+      "docId": "1000000000006506",
+      "moduleHint": "LivestreamEndBroadcastMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": {
+        "scale": 1
+      },
+      "responsePaths": [
+        "data.video_broadcast_end",
+        "data"
+      ]
+    },
+    "livestream.scrapeFeatureLink": {
+      "friendlyName": "LivestreamFeatureLinkScrapeQuery",
+      "kind": "query",
+      "docId": "1000000000006507",
+      "moduleHint": "LivestreamFeatureLinkScrapeQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": {
+        "scale": 1
+      },
+      "responsePaths": [
+        "data.link_scrape",
+        "data"
+      ]
+    },
+    "livestream.createPromoteLinkAlert": {
+      "friendlyName": "LivestreamPromoteLinkCreateMutation",
+      "kind": "mutation",
+      "docId": "1000000000006508",
+      "moduleHint": "LivestreamPromoteLinkCreateMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": {
+        "scale": 1
+      },
+      "responsePaths": [
+        "data.promote_link_alert_create",
+        "data"
+      ]
+    }
+  }
+}

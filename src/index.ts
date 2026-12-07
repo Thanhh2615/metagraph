@@ -175,7 +175,7 @@ function createSessionFetcher(
   };
 }
 
-/** Bootstraps a complete `MetaGraphClient` with registry, session, transport, executor, and Phase 2 domains. */
+/** Bootstraps a complete `MetaGraphClient` with registry, session, transport, executor, and Phase 2 & 3 domains. */
 export async function createMetaGraph(options?: MetaGraphOptions): Promise<MetaGraphClient> {
   const profile = mergeWireProfile(options?.wireProfile);
   const logger = options?.drivers?.logger ?? NOOP_LOGGER;

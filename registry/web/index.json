@@ -1,13 +1,19 @@
 {
   "schemaVersion": 1,
-  "revision": "0.1.0",
+  "revision": "0.2.0",
   "files": [
     "account.json",
     "auth.json",
+    "business.json",
     "comments.json",
     "feed.json",
+    "friends.json",
+    "groups.json",
     "interactions.json",
+    "livestream.json",
     "misc.json",
-    "posts.json"
+    "pages.json",
+    "posts.json",
+    "recovery.json"
   ]
 }

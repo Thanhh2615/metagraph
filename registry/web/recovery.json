@@ -1,0 +1,168 @@
+{
+  "schemaVersion": 1,
+  "revision": "0.2.0",
+  "domain": "recovery",
+  "operations": {
+    "recovery.navigateStep": {
+      "friendlyName": "RecoveryNavigateStepMutation",
+      "kind": "mutation",
+      "docId": "1000000000006001",
+      "moduleHint": "RecoveryNavigateStepMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": {
+        "scale": 1
+      },
+      "responsePaths": [
+        "data.recovery_navigate",
+        "data"
+      ]
+    },
+    "recovery.triggerIdentityChallenge": {
+      "friendlyName": "RecoveryTriggerChallengeQuery",
+      "kind": "query",
+      "docId": "1000000000006002",
+      "moduleHint": "RecoveryTriggerChallengeQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": {
+        "scale": 1
+      },
+      "responsePaths": [
+        "data.challenge_trigger",
+        "data"
+      ]
+    },
+    "recovery.selectContactPoint": {
+      "friendlyName": "RecoverySelectContactPointMutation",
+      "kind": "mutation",
+      "docId": "1000000000006003",
+      "moduleHint": "RecoverySelectContactPointMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": {
+        "scale": 1
+      },
+      "responsePaths": [
+        "data.contact_point_select",
+        "data"
+      ]
+    },
+    "recovery.submitContactCode": {
+      "friendlyName": "RecoverySubmitContactCodeMutation",
+      "kind": "mutation",
+      "docId": "1000000000006004",
+      "moduleHint": "RecoverySubmitContactCodeMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": {
+        "scale": 1
+      },
+      "responsePaths": [
+        "data.contact_point_confirm",
+        "data"
+      ]
+    },
+    "recovery.submitAuthenticityStep": {
+      "friendlyName": "RecoveryAuthenticityStepMutation",
+      "kind": "mutation",
+      "docId": "1000000000006005",
+      "moduleHint": "RecoveryAuthenticityStepMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": {
+        "scale": 1
+      },
+      "responsePaths": [
+        "data.authenticity_submit",
+        "data"
+      ]
+    },
+    "recovery.submitCaptchaChallenge": {
+      "friendlyName": "RecoverySubmitCaptchaMutation",
+      "kind": "mutation",
+      "docId": "1000000000006006",
+      "moduleHint": "RecoverySubmitCaptchaMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": {
+        "scale": 1
+      },
+      "responsePaths": [
+        "data.captcha_submit",
+        "data"
+      ]
+    },
+    "recovery.submitBirthdayChallenge": {
+      "friendlyName": "RecoverySubmitBirthdayMutation",
+      "kind": "mutation",
+      "docId": "1000000000006007",
+      "moduleHint": "RecoverySubmitBirthdayMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": {
+        "scale": 1
+      },
+      "responsePaths": [
+        "data.birthday_submit",
+        "data"
+      ]
+    },
+    "recovery.changePassword": {
+      "friendlyName": "RecoveryChangePasswordMutation",
+      "kind": "mutation",
+      "docId": "1000000000006008",
+      "moduleHint": "RecoveryChangePasswordMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": {
+        "scale": 1
+      },
+      "responsePaths": [
+        "data.password_change",
+        "data"
+      ]
+    },
+    "recovery.submitVerificationAction": {
+      "friendlyName": "RecoveryVerificationActionMutation",
+      "kind": "mutation",
+      "docId": "1000000000006009",
+      "moduleHint": "RecoveryVerificationActionMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": {
+        "designSystem": "FDS",
+        "scale": 1
+      },
+      "responsePaths": [
+        "data.verification_action",
+        "data"
+      ]
+    },
+    "recovery.submitVerificationImage": {
+      "friendlyName": "RecoveryVerificationImageMutation",
+      "kind": "mutation",
+      "docId": "1000000000006010",
+      "moduleHint": "RecoveryVerificationImageMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": {
+        "scale": 1
+      },
+      "responsePaths": [
+        "data.verification_action",
+        "data"
+      ]
+    }
+  }
+}

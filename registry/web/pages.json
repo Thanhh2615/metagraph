@@ -1,0 +1,379 @@
+{
+  "schemaVersion": 1,
+  "revision": "0.2.0",
+  "domain": "pages",
+  "operations": {
+    "pages.listManaged": {
+      "friendlyName": "PageLaunchpointListQuery",
+      "kind": "query",
+      "docId": "1000000000005001",
+      "moduleHint": "PageLaunchpointListQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.viewer.managed_profiles", "data.viewer"]
+    },
+    "pages.listSwitcher": {
+      "friendlyName": "PageProfileSwitcherListPaginationQuery",
+      "kind": "query",
+      "docId": "1000000000005002",
+      "moduleHint": "PageProfileSwitcherListPaginationQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": { "count": 10 },
+      "responsePaths": ["data.viewer.actor.profiles", "data.viewer.profiles"]
+    },
+    "pages.searchByKeyword": {
+      "friendlyName": "PageSearchPaginatedResultsQuery",
+      "kind": "query",
+      "docId": "1000000000005003",
+      "moduleHint": "PageSearchPaginatedResultsQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "defaults": { "count": 5 },
+      "responsePaths": ["data.serpResponse.results", "data.search.results"]
+    },
+    "pages.getBasicInfo": {
+      "friendlyName": "PageProfileHeaderQuery",
+      "kind": "query",
+      "docId": "1000000000005004",
+      "moduleHint": "PageProfileHeaderQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.node", "data.profile"]
+    },
+    "pages.getAboutSection": {
+      "friendlyName": "PageProfileAboutAppSectionQuery",
+      "kind": "query",
+      "docId": "1000000000005005",
+      "moduleHint": "PageProfileAboutAppSectionQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.node", "data.profile"]
+    },
+    "pages.getTimelineIntro": {
+      "friendlyName": "PageTimelineListViewRootQuery",
+      "kind": "query",
+      "docId": "1000000000005006",
+      "moduleHint": "PageTimelineListViewRootQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.node", "data.user"]
+    },
+    "pages.getTransparency": {
+      "friendlyName": "PageProfileTransparencyDialogQuery",
+      "kind": "query",
+      "docId": "1000000000005007",
+      "moduleHint": "PageProfileTransparencyDialogQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.page", "data.node"]
+    },
+    "pages.getBusinessInsight": {
+      "friendlyName": "PageBusinessInsightsSingleValueQuery",
+      "kind": "query",
+      "docId": "1000000000005008",
+      "moduleHint": "PageBusinessInsightsSingleValueQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.page", "data.insights"]
+    },
+    "pages.getDashboardInsights": {
+      "friendlyName": "PageProfessionalDashboardInsightsQuery",
+      "kind": "query",
+      "docId": "1000000000005009",
+      "moduleHint": "PageProfessionalDashboardInsightsQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.viewer", "data.page"]
+    },
+    "pages.listVideos": {
+      "friendlyName": "PageChannelVideosPaginationQuery",
+      "kind": "query",
+      "docId": "1000000000005010",
+      "moduleHint": "PageChannelVideosPaginationQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.node.all_videos", "data.node.videos"]
+    },
+    "pages.searchAds": {
+      "friendlyName": "PageAdLibrarySearchPaginationQuery",
+      "kind": "query",
+      "docId": "1000000000005011",
+      "moduleHint": "PageAdLibrarySearchPaginationQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.ad_library_main.search_results_connection", "data.search_results"]
+    },
+    "pages.listDeactivated": {
+      "friendlyName": "PageReactivateProfileRootQuery",
+      "kind": "query",
+      "docId": "1000000000005012",
+      "moduleHint": "PageReactivateProfileRootQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.viewer.deactivated_profiles", "data.viewer"]
+    },
+    "pages.searchCategories": {
+      "friendlyName": "PageCategoriesDataSourceQuery",
+      "kind": "query",
+      "docId": "1000000000005013",
+      "moduleHint": "PageCategoriesDataSourceQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.categories", "data.viewer.categories"]
+    },
+    "pages.create": {
+      "friendlyName": "PageProfileCreationMutation",
+      "kind": "mutation",
+      "docId": "1000000000005014",
+      "moduleHint": "PageProfileCreationMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.additional_profile_create", "data.page_create"]
+    },
+    "pages.deleteReauth": {
+      "friendlyName": "PageDeletionPasswordReauthMutation",
+      "kind": "mutation",
+      "docId": "1000000000005015",
+      "moduleHint": "PageDeletionPasswordReauthMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.reauth", "data"]
+    },
+    "pages.delete": {
+      "friendlyName": "PageDeleteAccountMutation",
+      "kind": "mutation",
+      "docId": "1000000000005016",
+      "moduleHint": "PageDeleteAccountMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.delete_account", "data"]
+    },
+    "pages.reactivate": {
+      "friendlyName": "PageReactivateProfileMutation",
+      "kind": "mutation",
+      "docId": "1000000000005017",
+      "moduleHint": "PageReactivateProfileMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.reactivate_profile", "data"]
+    },
+    "pages.updateCategory": {
+      "friendlyName": "PageCategoryListUpdateMutation",
+      "kind": "mutation",
+      "docId": "1000000000005018",
+      "moduleHint": "PageCategoryListUpdateMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.category_update", "data"]
+    },
+    "pages.updateAddress": {
+      "friendlyName": "PageAddressSaveMutation",
+      "kind": "mutation",
+      "docId": "1000000000005019",
+      "moduleHint": "PageAddressSaveMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.address_save", "data"]
+    },
+    "pages.updatePhone": {
+      "friendlyName": "PagePhoneNumberSaveMutation",
+      "kind": "mutation",
+      "docId": "1000000000005020",
+      "moduleHint": "PagePhoneNumberSaveMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.phone_save", "data"]
+    },
+    "pages.updateEmail": {
+      "friendlyName": "PageEmailAddressSaveMutation",
+      "kind": "mutation",
+      "docId": "1000000000005021",
+      "moduleHint": "PageEmailAddressSaveMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.email_save", "data"]
+    },
+    "pages.updateCountryRestrictions": {
+      "friendlyName": "PageCountryRestrictionSettingMutation",
+      "kind": "mutation",
+      "docId": "1000000000005022",
+      "moduleHint": "PageCountryRestrictionSettingMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.country_restriction_update", "data"]
+    },
+    "pages.setCustomCta": {
+      "friendlyName": "PageSetCustomCallToActionMutation",
+      "kind": "mutation",
+      "docId": "1000000000005023",
+      "moduleHint": "PageSetCustomCallToActionMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.custom_cta_set", "data"]
+    },
+    "pages.updateSetting": {
+      "friendlyName": "PageGeneralSelectorMutation",
+      "kind": "mutation",
+      "docId": "1000000000005024",
+      "moduleHint": "PageGeneralSelectorMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.setting_update", "data"]
+    },
+    "pages.removeCoverPhoto": {
+      "friendlyName": "PageCoverPhotoRemoveMutation",
+      "kind": "mutation",
+      "docId": "1000000000005025",
+      "moduleHint": "PageCoverPhotoRemoveMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.cover_photo_remove", "data"]
+    },
+    "pages.deletePhoto": {
+      "friendlyName": "PageMediaViewerPhotoDeleteMutation",
+      "kind": "mutation",
+      "docId": "1000000000005026",
+      "moduleHint": "PageMediaViewerPhotoDeleteMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.photo_delete", "data"]
+    },
+    "pages.like": {
+      "friendlyName": "PageProfileLikeMutation",
+      "kind": "mutation",
+      "docId": "1000000000005027",
+      "moduleHint": "PageProfileLikeMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.page_like", "data"]
+    },
+    "pages.follow": {
+      "friendlyName": "PageUserFollowMutation",
+      "kind": "mutation",
+      "docId": "1000000000005028",
+      "moduleHint": "PageUserFollowMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.actor_subscribe", "data"]
+    },
+    "pages.inviteFriendsToLike": {
+      "friendlyName": "PageSendFriendFollowerInviteMutation",
+      "kind": "mutation",
+      "docId": "1000000000005029",
+      "moduleHint": "PageSendFriendFollowerInviteMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.invite_friends", "data"]
+    },
+    "pages.invitePostLikersToLike": {
+      "friendlyName": "PageSendPostLikerFollowerInviteMutation",
+      "kind": "mutation",
+      "docId": "1000000000005030",
+      "moduleHint": "PageSendPostLikerFollowerInviteMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.invite_likers", "data"]
+    },
+    "pages.getAdminPermissions": {
+      "friendlyName": "PageAdminPermissionsRootQuery",
+      "kind": "query",
+      "docId": "1000000000005031",
+      "moduleHint": "PageAdminPermissionsRootQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.viewer.actor.core_app_admins_for_additional_profile", "data.viewer.actor"]
+    },
+    "pages.listAdminInvites": {
+      "friendlyName": "PageAdminInvitesRootQuery",
+      "kind": "query",
+      "docId": "1000000000005032",
+      "moduleHint": "PageAdminInvitesRootQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.user.profile_admin_invites", "data.user"]
+    },
+    "pages.checkInvitePasswordStep": {
+      "friendlyName": "PageAdminReauthPasswordStepQuery",
+      "kind": "query",
+      "docId": "1000000000005033",
+      "moduleHint": "PageAdminReauthPasswordStepQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.viewer", "data"]
+    },
+    "pages.markAdminReauthed": {
+      "friendlyName": "PageAdminMarkReauthedMutation",
+      "kind": "mutation",
+      "docId": "1000000000005034",
+      "moduleHint": "PageAdminMarkReauthedMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.admin_management_mark_reauthed", "data"]
+    },
+    "pages.inviteAdmin": {
+      "friendlyName": "PageCoreAppAdminInviteMutation",
+      "kind": "mutation",
+      "docId": "1000000000005035",
+      "moduleHint": "PageCoreAppAdminInviteMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.profile_plus_core_admin_invite", "data"]
+    },
+    "pages.respondAdminInvite": {
+      "friendlyName": "PageAcceptOrDeclineAdminInviteMutation",
+      "kind": "mutation",
+      "docId": "1000000000005036",
+      "moduleHint": "PageAcceptOrDeclineAdminInviteMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.accept_or_decline_profile_plus_admin_invite", "data"]
+    },
+    "pages.removeAdmin": {
+      "friendlyName": "PageRemoveCoreAppAdminMutation",
+      "kind": "mutation",
+      "docId": "1000000000005037",
+      "moduleHint": "PageRemoveCoreAppAdminMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.remove_core_app_admin", "data"]
+    }
+  }
+}

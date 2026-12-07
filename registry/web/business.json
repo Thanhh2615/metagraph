@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "revision": "0.2.0",
+  "domain": "business",
+  "operations": {
+    "business.getSettingsConfig": {
+      "friendlyName": "BusinessSettingsConfigProviderQuery",
+      "kind": "query",
+      "docId": "1000000000005501",
+      "moduleHint": "BusinessSettingsConfigProviderQuery.graphql",
+      "channel": "business",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.business.settings_config", "data.business"]
+    },
+    "business.getInfo": {
+      "friendlyName": "BusinessAccountInfoQuery",
+      "kind": "query",
+      "docId": "1000000000005502",
+      "moduleHint": "BusinessAccountInfoQuery.graphql",
+      "channel": "business",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.business", "data"]
+    },
+    "business.getAccountQuality": {
+      "friendlyName": "BusinessAccountQualityAssetViewQuery",
+      "kind": "query",
+      "docId": "1000000000005503",
+      "moduleHint": "BusinessAccountQualityAssetViewQuery.graphql",
+      "channel": "business",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.assetOwnerData", "data"]
+    },
+    "business.claimPage": {
+      "friendlyName": "BusinessSettingsClaimPageMutation",
+      "kind": "mutation",
+      "docId": "1000000000005504",
+      "moduleHint": "BusinessSettingsClaimPageMutation.graphql",
+      "channel": "business",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.claim_page", "data"]
+    },
+    "business.assignUserToAsset": {
+      "friendlyName": "BusinessAssignUserToAssetMutation",
+      "kind": "mutation",
+      "docId": "1000000000005505",
+      "moduleHint": "BusinessAssignUserToAssetMutation.graphql",
+      "channel": "business",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.assign_user", "data"]
+    },
+    "business.reactivateProfile": {
+      "friendlyName": "BusinessReactivateProfileMutation",
+      "kind": "mutation",
+      "docId": "1000000000005506",
+      "moduleHint": "BusinessReactivateProfileMutation.graphql",
+      "channel": "business",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.reactivate_profile", "data"]
+    },
+    "business.acceptInvitation": {
+      "friendlyName": "BusinessAcceptInvitationMutation",
+      "kind": "mutation",
+      "docId": "1000000000005507",
+      "moduleHint": "BusinessAcceptInvitationMutation.graphql",
+      "channel": "business",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.accept_invitation", "data"]
+    },
+    "business.twoStepRoot": {
+      "friendlyName": "BusinessTwoStepVerificationRootQuery",
+      "kind": "query",
+      "docId": "1000000000005508",
+      "moduleHint": "BusinessTwoStepVerificationRootQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.two_factor_login_default_method", "data"]
+    },
+    "business.twoStepSendCode": {
+      "friendlyName": "BusinessTwoStepVerificationSendCodeMutation",
+      "kind": "mutation",
+      "docId": "1000000000005509",
+      "moduleHint": "BusinessTwoStepVerificationSendCodeMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.send_code", "data"]
+    },
+    "business.twoStepValidateCode": {
+      "friendlyName": "BusinessTwoFactorValidateCodeMutation",
+      "kind": "mutation",
+      "docId": "1000000000005510",
+      "moduleHint": "BusinessTwoFactorValidateCodeMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.validate_code", "data"]
+    }
+  }
+}

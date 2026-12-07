@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "revision": "0.2.0",
+  "domain": "friends",
+  "operations": {
+    "friends.listAll": {
+      "friendlyName": "FriendDirectoryListQuery",
+      "kind": "query",
+      "docId": "1000000000004101",
+      "moduleHint": "FriendDirectoryListQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": [
+        "data.user.friends",
+        "data.viewer.all_friends",
+        "data.node.all_friends",
+        "data.me.friends",
+        "data.node.friends"
+      ]
+    },
+    "friends.searchByName": {
+      "friendlyName": "FriendSearchByNameQuery",
+      "kind": "query",
+      "docId": "1000000000004102",
+      "moduleHint": "FriendSearchByNameQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.serpResponse.results", "data.search_results"]
+    },
+    "friends.listPending": {
+      "friendlyName": "FriendPendingRequestsQuery",
+      "kind": "query",
+      "docId": "1000000000004103",
+      "moduleHint": "FriendPendingRequestsQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.viewer.friending_possibilities", "data.friending_possibilities"]
+    },
+    "friends.listSuggestions": {
+      "friendlyName": "FriendSuggestionsPaginationQuery",
+      "kind": "query",
+      "docId": "1000000000004104",
+      "moduleHint": "FriendSuggestionsPaginationQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.viewer.people_you_may_know", "data.people_you_may_know"]
+    },
+    "friends.listBirthdays": {
+      "friendlyName": "FriendBirthdaysContentQuery",
+      "kind": "query",
+      "docId": "1000000000004105",
+      "moduleHint": "FriendBirthdaysContentQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.viewer.todays_birthdays", "data.todays_birthdays"]
+    },
+    "friends.sendRequest": {
+      "friendlyName": "FriendRequestSendMutation",
+      "kind": "mutation",
+      "docId": "1000000000004106",
+      "moduleHint": "FriendRequestSendMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.friend_request_send", "data"]
+    },
+    "friends.acceptRequest": {
+      "friendlyName": "FriendRequestAcceptMutation",
+      "kind": "mutation",
+      "docId": "1000000000004107",
+      "moduleHint": "FriendRequestAcceptMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.friend_request_accept", "data"]
+    },
+    "friends.unfriend": {
+      "friendlyName": "FriendRemoveMutation",
+      "kind": "mutation",
+      "docId": "1000000000004108",
+      "moduleHint": "FriendRemoveMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.friend_remove", "data.unfriend", "data"]
+    },
+    "friends.unfollow": {
+      "friendlyName": "FriendUserUnfollowMutation",
+      "kind": "mutation",
+      "docId": "1000000000004109",
+      "moduleHint": "FriendUserUnfollowMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.actor_unsubscribe", "data"]
+    },
+    "friends.postBirthdayWish": {
+      "friendlyName": "FriendBirthdayPostMutation",
+      "kind": "mutation",
+      "docId": "1000000000004110",
+      "moduleHint": "FriendBirthdayPostMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.story_create", "data"]
+    }
+  }
+}

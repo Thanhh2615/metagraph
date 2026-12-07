@@ -129,4 +129,53 @@ describe('Phase 2 Gate 1 integration via createMetaGraph', () => {
     ).toBe(false);
     expect(customClient.domains.auth.resolveDefaultCookieDomain(otherProfile)).toBe('.example.invalid');
   });
+
+  it('loads all bundled Phase 3 operations and exposes bound groups/pages/friends/business/recovery/livestream domains', async () => {
+    const client = await createMetaGraph({
+      session: {
+        cookies: `${DEFAULT_WIRE_PROFILE.cookies.userId}=10001; ${DEFAULT_WIRE_PROFILE.cookies.sessionSecret}=sec`,
+      },
+    });
+
+    for (const key of [
+      'groups.getBasicInfo',
+      'pages.listManaged',
+      'friends.listAll',
+      'business.getSettingsConfig',
+      'recovery.navigateStep',
+      'livestream.create',
+    ]) {
+      expect(client.registry.has(key)).toBe(true);
+    }
+
+    expect(typeof client.domains.groups.validateGroupIdentifier).toBe('function');
+    expect(typeof client.domains.pages.listManaged).toBe('function');
+    expect(typeof client.domains.friends.listFriends).toBe('function');
+    expect(typeof client.domains.business.summarizeQuality).toBe('function');
+    expect(typeof client.domains.recovery.detectFlow).toBe('function');
+    expect(typeof client.domains.livestream.create).toBe('function');
+
+    expect(client.domains.groups.validateGroupIdentifier('tech.community_01')).toBe('tech.community_01');
+    const summary = client.domains.business.summarizeQuality({ status: 'ACTIVE' }, 1_700_000_000_000, '991122');
+    expect(summary.businessId).toBe('991122');
+    expect(summary.status).toBe('active');
+    expect(client.domains.recovery.detectFlow('https://web.example.invalid/checkpoint/locked').flow).toBe('account_lock');
+
+    const execSpy = vi.spyOn(client.executor, 'execute').mockResolvedValue({
+      operationKey: 'livestream.create',
+      docId: '1000000000006501',
+      transport: 'http',
+      data: {
+        video: {
+          id: 'live-1',
+          input_streams: { nodes: [{ rtmp_ingest_url: 'rtmps://live.example.invalid/app/key1' }] },
+        },
+      },
+      raw: { frames: [], mergedData: {}, errors: [] },
+      healed: false,
+    });
+    const broadcast = await client.domains.livestream.create({ title: 'Demo live' });
+    expect(broadcast.videoId).toBe('live-1');
+    expect(execSpy).toHaveBeenCalledWith('livestream.create', expect.any(Object), undefined);
+  });
 });

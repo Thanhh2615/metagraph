@@ -1,0 +1,441 @@
+{
+  "schemaVersion": 1,
+  "revision": "0.2.0",
+  "domain": "groups",
+  "operations": {
+    "groups.getBasicInfo": {
+      "friendlyName": "GroupRootQuery",
+      "kind": "query",
+      "docId": "1000000000004001",
+      "moduleHint": "GroupRootQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group", "data"]
+    },
+    "groups.getAboutInfo": {
+      "friendlyName": "GroupAboutRootQuery",
+      "kind": "query",
+      "docId": "1000000000004002",
+      "moduleHint": "GroupAboutRootQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group", "data"]
+    },
+    "groups.getDiscussionContext": {
+      "friendlyName": "GroupDiscussionRootQuery",
+      "kind": "query",
+      "docId": "1000000000004003",
+      "moduleHint": "GroupDiscussionRootQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group", "data.node", "data"]
+    },
+    "groups.listMembers": {
+      "friendlyName": "GroupMembersPaginationQuery",
+      "kind": "query",
+      "docId": "1000000000004004",
+      "moduleHint": "GroupMembersPaginationQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.node.new_members", "data.group.new_members"]
+    },
+    "groups.listJoined": {
+      "friendlyName": "GroupAllJoinedPaginationQuery",
+      "kind": "query",
+      "docId": "1000000000004005",
+      "moduleHint": "GroupAllJoinedPaginationQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": [
+        "data.viewer.all_joined_groups.tab_groups_list",
+        "data.viewer.all_joined_groups",
+        "data.all_joined_groups"
+      ]
+    },
+    "groups.listProfileCollection": {
+      "friendlyName": "GroupProfileCollectionQuery",
+      "kind": "query",
+      "docId": "1000000000004006",
+      "moduleHint": "GroupProfileCollectionQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.node.pageItems", "data.node"]
+    },
+    "groups.listManaged": {
+      "friendlyName": "GroupManagedListPaginationQuery",
+      "kind": "query",
+      "docId": "1000000000004007",
+      "moduleHint": "GroupManagedListPaginationQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.viewer.groups_tab.tab_groups_list", "data.viewer.groups_tab"]
+    },
+    "groups.listPendingJoins": {
+      "friendlyName": "GroupPendingJoinsPaginationQuery",
+      "kind": "query",
+      "docId": "1000000000004008",
+      "moduleHint": "GroupPendingJoinsPaginationQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.viewer.pending_groups", "data.pending_groups"]
+    },
+    "groups.searchByKeyword": {
+      "friendlyName": "GroupSearchKeywordPaginationQuery",
+      "kind": "query",
+      "docId": "1000000000004009",
+      "moduleHint": "GroupSearchKeywordPaginationQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.serpResponse.results", "data.search_results"]
+    },
+    "groups.searchByLocation": {
+      "friendlyName": "GroupSearchLocationQuery",
+      "kind": "query",
+      "docId": "1000000000004010",
+      "moduleHint": "GroupSearchLocationQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.serpResponse.results", "data.search_results"]
+    },
+    "groups.locationTypeahead": {
+      "friendlyName": "GroupLocationTypeaheadQuery",
+      "kind": "query",
+      "docId": "1000000000004011",
+      "moduleHint": "GroupLocationTypeaheadQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.city_street_search.street_results", "data.city_street_search"]
+    },
+    "groups.listSuggestions": {
+      "friendlyName": "GroupSuggestionsRefetchQuery",
+      "kind": "query",
+      "docId": "1000000000004012",
+      "moduleHint": "GroupSuggestionsRefetchQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.viewer.more_suggestions.discover_tab.units", "data.viewer.more_suggestions"]
+    },
+    "groups.join": {
+      "friendlyName": "GroupJoinForumMutation",
+      "kind": "mutation",
+      "docId": "1000000000004013",
+      "moduleHint": "GroupJoinForumMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group_request_to_join", "data.group", "data"]
+    },
+    "groups.leave": {
+      "friendlyName": "GroupLeaveForumMutation",
+      "kind": "mutation",
+      "docId": "1000000000004014",
+      "moduleHint": "GroupLeaveForumMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.leave_forum_group", "data"]
+    },
+    "groups.cancelPendingJoin": {
+      "friendlyName": "GroupLeavePendingMutation",
+      "kind": "mutation",
+      "docId": "1000000000004015",
+      "moduleHint": "GroupLeavePendingMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group_leave", "data"]
+    },
+    "groups.getMembershipQuestions": {
+      "friendlyName": "GroupMembershipQuestionsQuery",
+      "kind": "query",
+      "docId": "1000000000004016",
+      "moduleHint": "GroupMembershipQuestionsQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group", "data"]
+    },
+    "groups.answerMembershipQuestions": {
+      "friendlyName": "GroupMembershipAnswersSaveMutation",
+      "kind": "mutation",
+      "docId": "1000000000004017",
+      "moduleHint": "GroupMembershipAnswersSaveMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group_membership_questions_answers_save", "data"]
+    },
+    "groups.inviteMembers": {
+      "friendlyName": "GroupAddMembersMutation",
+      "kind": "mutation",
+      "docId": "1000000000004018",
+      "moduleHint": "GroupAddMembersMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group_add_member", "data"]
+    },
+    "groups.create": {
+      "friendlyName": "GroupCreateMutation",
+      "kind": "mutation",
+      "docId": "1000000000004019",
+      "moduleHint": "GroupCreateMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group_create", "data"]
+    },
+    "groups.updateNameAndDescription": {
+      "friendlyName": "GroupEditNameDescriptionMutation",
+      "kind": "mutation",
+      "docId": "1000000000004020",
+      "moduleHint": "GroupEditNameDescriptionMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group_edit", "data"]
+    },
+    "groups.updatePrivacy": {
+      "friendlyName": "GroupEditPrivacyMutation",
+      "kind": "mutation",
+      "docId": "1000000000004021",
+      "moduleHint": "GroupEditPrivacyMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group_edit_privacy", "data"]
+    },
+    "groups.updateDiscoverability": {
+      "friendlyName": "GroupEditDiscoverabilityMutation",
+      "kind": "mutation",
+      "docId": "1000000000004022",
+      "moduleHint": "GroupEditDiscoverabilityMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group_edit_discoverability", "data"]
+    },
+    "groups.updateCover": {
+      "friendlyName": "GroupCoverPhotoUpdateMutation",
+      "kind": "mutation",
+      "docId": "1000000000004023",
+      "moduleHint": "GroupCoverPhotoUpdateMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group_update_cover_photo", "data"]
+    },
+    "groups.updatePageJoinPermission": {
+      "friendlyName": "GroupEditPageJoinPermissionMutation",
+      "kind": "mutation",
+      "docId": "1000000000004024",
+      "moduleHint": "GroupEditPageJoinPermissionMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group_edit", "data"]
+    },
+    "groups.updateParticipantApproval": {
+      "friendlyName": "GroupSetParticipantApprovalMutation",
+      "kind": "mutation",
+      "docId": "1000000000004025",
+      "moduleHint": "GroupSetParticipantApprovalMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group_set_participant_approval", "data"]
+    },
+    "groups.updateAnonymousMode": {
+      "friendlyName": "GroupAnonymousModeSettingMutation",
+      "kind": "mutation",
+      "docId": "1000000000004026",
+      "moduleHint": "GroupAnonymousModeSettingMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group_edit", "data"]
+    },
+    "groups.updatePostApprovalMode": {
+      "friendlyName": "GroupPostApprovalModeMutation",
+      "kind": "mutation",
+      "docId": "1000000000004027",
+      "moduleHint": "GroupPostApprovalModeMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group_edit", "data"]
+    },
+    "groups.updatePostEditApproval": {
+      "friendlyName": "GroupEditPostEditApprovalMutation",
+      "kind": "mutation",
+      "docId": "1000000000004028",
+      "moduleHint": "GroupEditPostEditApprovalMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group_edit", "data"]
+    },
+    "groups.updateNewMemberGreeting": {
+      "friendlyName": "GroupEditWelcomeGreetingMutation",
+      "kind": "mutation",
+      "docId": "1000000000004029",
+      "moduleHint": "GroupEditWelcomeGreetingMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group_edit", "data"]
+    },
+    "groups.listFeed": {
+      "friendlyName": "GroupFeedStoriesPaginationQuery",
+      "kind": "query",
+      "docId": "1000000000004030",
+      "moduleHint": "GroupFeedStoriesPaginationQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.node.group_feed", "data.node_v2.group_feed", "data"]
+    },
+    "groups.listCrossGroupFeed": {
+      "friendlyName": "GroupCrossFeedPaginationQuery",
+      "kind": "query",
+      "docId": "1000000000004031",
+      "moduleHint": "GroupCrossFeedPaginationQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.viewer.groups_tab.cross_group_feed", "data.viewer.groups_tab"]
+    },
+    "groups.searchPosts": {
+      "friendlyName": "GroupSearchPostsPaginationQuery",
+      "kind": "query",
+      "docId": "1000000000004032",
+      "moduleHint": "GroupSearchPostsPaginationQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.serpResponse.results", "data.search_results"]
+    },
+    "groups.schedulePost": {
+      "friendlyName": "GroupScheduleStoryCreateMutation",
+      "kind": "mutation",
+      "docId": "1000000000004033",
+      "moduleHint": "GroupScheduleStoryCreateMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.story_create.story", "data.story_create"]
+    },
+    "groups.listPendingPosts": {
+      "friendlyName": "GroupPendingPostsFeedQuery",
+      "kind": "query",
+      "docId": "1000000000004034",
+      "moduleHint": "GroupPendingPostsFeedQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.node.pending_posts_section_stories", "data.node"]
+    },
+    "groups.searchPendingPosts": {
+      "friendlyName": "GroupPendingPostsSearchQuery",
+      "kind": "query",
+      "docId": "1000000000004035",
+      "moduleHint": "GroupPendingPostsSearchQuery.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group.pending_posts_search", "data.group"]
+    },
+    "groups.bulkApprovePendingPosts": {
+      "friendlyName": "GroupPendingPostsBulkApproveMutation",
+      "kind": "mutation",
+      "docId": "1000000000004036",
+      "moduleHint": "GroupPendingPostsBulkApproveMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group_bulk_action_pending_post", "data"]
+    },
+    "groups.bulkDeclinePendingPosts": {
+      "friendlyName": "GroupPendingPostsBulkDeclineMutation",
+      "kind": "mutation",
+      "docId": "1000000000004037",
+      "moduleHint": "GroupPendingPostsBulkDeclineMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group_bulk_action_pending_post", "data"]
+    },
+    "groups.approvePostByAuthor": {
+      "friendlyName": "GroupApprovePostByAuthorMutation",
+      "kind": "mutation",
+      "docId": "1000000000004038",
+      "moduleHint": "GroupApprovePostByAuthorMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group_approve_pending_post", "data"]
+    },
+    "groups.approveParticipant": {
+      "friendlyName": "GroupModerateParticipantRequestMutation",
+      "kind": "mutation",
+      "docId": "1000000000004039",
+      "moduleHint": "GroupModerateParticipantRequestMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.forum_moderate_pending_member_request", "data"]
+    },
+    "groups.declinePendingMember": {
+      "friendlyName": "GroupDeclinePendingMemberMutation",
+      "kind": "mutation",
+      "docId": "1000000000004040",
+      "moduleHint": "GroupDeclinePendingMemberMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group_decline_pending_member", "data"]
+    },
+    "groups.approveAllPendingMembers": {
+      "friendlyName": "GroupApproveAllPendingMembersMutation",
+      "kind": "mutation",
+      "docId": "1000000000004041",
+      "moduleHint": "GroupApproveAllPendingMembersMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group_approve_all_pending_members", "data"]
+    },
+    "groups.inviteRole": {
+      "friendlyName": "GroupMembersInviteAdminMutation",
+      "kind": "mutation",
+      "docId": "1000000000004042",
+      "moduleHint": "GroupMembersInviteAdminMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group_add_admin", "data"]
+    },
+    "groups.acceptRoleInvite": {
+      "friendlyName": "GroupAcceptAdminInviteMutation",
+      "kind": "mutation",
+      "docId": "1000000000004043",
+      "moduleHint": "GroupAcceptAdminInviteMutation.graphql",
+      "channel": "web",
+      "transport": "any",
+      "flagPresets": ["relay.core"],
+      "responsePaths": ["data.group_accept_admin_invite", "data"]
+    }
+  }
+}
