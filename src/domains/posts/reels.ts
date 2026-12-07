@@ -35,18 +35,26 @@ function buildAffiliateBlock(input: PublishReelInput): Record<string, unknown> |
   };
 }
 
+function assertValidScheduledTime(scheduledPublishTime: number | undefined): boolean {
+  if (scheduledPublishTime === undefined) return false;
+  if (!Number.isFinite(scheduledPublishTime) || scheduledPublishTime <= 0) {
+    throw new MetaGraphError({ category: 'validation', message: 'scheduledPublishTime must be a positive Unix timestamp' });
+  }
+  return true;
+}
+
 /** Publishes a short-form reel post with optional affiliate link or scheduled publish time. */
 export async function publishReel(
   ctx: DomainContext,
   input: PublishReelInput,
   callOpts?: DomainCallOptions,
 ): Promise<PublishPostResult> {
+  const isScheduled = assertValidScheduledTime(input.scheduledPublishTime);
   const attachments = resolveReelAttachments(input);
   const msg = await formatPostMessagePayload(input.caption);
   const actorId = resolvePostActorId(ctx, callOpts, input.actorId);
   const sessionId = randomUUID();
   const affiliateLinks = buildAffiliateBlock(input);
-  const isScheduled = input.scheduledPublishTime !== undefined;
   const res = await ctx.executor.execute(
     'posts.publishReel',
     {
@@ -85,8 +93,8 @@ export async function publishBusinessReel(
 ): Promise<PublishPostResult> {
   const pageId = requirePositiveId(input.pageId, 'pageId');
   const videoId = requirePositiveId(input.videoId ?? '', 'videoId');
+  const isScheduled = assertValidScheduledTime(input.scheduledPublishTime);
   const msg = await formatPostMessagePayload(input.caption);
-  const isScheduled = input.scheduledPublishTime !== undefined;
   const res = await ctx.executor.execute(
     'posts.publishReelBusiness',
     {

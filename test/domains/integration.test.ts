@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   createMetaGraph,
   DEFAULT_WIRE_PROFILE,
+  mergeWireProfile,
   type CaptchaSolver,
+  type PageCookie,
   type PageDriver,
   type PhoneVerifier,
 } from '../../src/index.js';
@@ -91,5 +93,40 @@ describe('Phase 2 Gate 1 integration via createMetaGraph', () => {
       expect.objectContaining({ userID: '10001' }),
       undefined,
     );
+  });
+
+  it('defaults custom WireProfile on bound auth cookie and session-check methods while allowing explicit overrides', async () => {
+    let storedCookies: readonly PageCookie[] = [];
+    const customPage: PageDriver = {
+      url: () => 'https://custom.example.test/home',
+      evaluate: async <T>() => true as T,
+      cookies: async () => storedCookies,
+      setCookies: async (cookies) => {
+        storedCookies = cookies;
+      },
+      isVisible: async () => true,
+    };
+
+    const customClient = await createMetaGraph({
+      wireProfile: {
+        origins: { web: 'https://custom.example.test' },
+        cookies: { userId: 'custom_uid' },
+      },
+      drivers: { page: customPage },
+    });
+
+    expect(customClient.domains.auth.resolveDefaultCookieDomain()).toBe('.example.test');
+    const parsed = customClient.domains.auth.parseCookieString({ cookieString: 'custom_uid=42' });
+    expect(parsed[0]?.domain).toBe('.example.test');
+
+    await customClient.domains.auth.applyCookiesToPage(customPage, 'custom_uid=42');
+    expect(storedCookies[0]?.domain).toBe('.example.test');
+    expect(await customClient.domains.auth.isSessionAuthenticated(customPage)).toBe(true);
+
+    const otherProfile = mergeWireProfile({ cookies: { userId: 'other_uid' } });
+    expect(
+      await customClient.domains.auth.isSessionAuthenticated(customPage, { profile: otherProfile }),
+    ).toBe(false);
+    expect(customClient.domains.auth.resolveDefaultCookieDomain(otherProfile)).toBe('.example.invalid');
   });
 });

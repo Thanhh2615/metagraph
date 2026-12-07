@@ -59,15 +59,18 @@ interface CapturedGraphCall {
   readonly friendlyName: string;
   readonly docId: string;
   readonly variables: Record<string, unknown>;
+  readonly cookieHeader: string;
 }
 
 function decodeFormCall(config: InternalAxiosRequestConfig): CapturedGraphCall {
   const params = new URLSearchParams(String(config.data ?? ''));
   const rawVars = params.get('variables') ?? '{}';
+  const rawCookie = config.headers?.get?.('cookie');
   return {
     friendlyName: params.get('req_friendly_name') ?? '',
     docId: params.get('doc_id') ?? '',
     variables: JSON.parse(rawVars) as Record<string, unknown>,
+    cookieHeader: typeof rawCookie === 'string' ? rawCookie : '',
   };
 }
 
@@ -177,7 +180,36 @@ describe('domains/posts/publish', () => {
       anonymous: true,
     });
     expect(groupAnon.actorId).toBe('900111222');
-    expect(captured.some((c) => c.friendlyName === 'GroupAnonymousStoryCreateMutation')).toBe(true);
+    const anonCall = captured.find((c) => c.friendlyName === 'GroupAnonymousStoryCreateMutation');
+    expect(anonCall).toBeDefined();
+    expect(anonCall?.cookieHeader).toContain('session_uid=1000222333');
+
+    // Whitespace anonymousActorId must trigger discovery (not fall back to real user actorId).
+    const whitespaceAnon = await publishGroupPost(ctx, {
+      groupId: '555444333',
+      message: 'Whitespace anon id',
+      anonymous: true,
+      anonymousActorId: '   ',
+    });
+    expect(whitespaceAnon.actorId).toBe('900111222');
+
+    // Non-anonymous post must ignore anonymousActorId and use real actor ID.
+    const normalGroup = await publishGroupPost(ctx, {
+      groupId: '555444333',
+      message: 'Normal post',
+      anonymous: false,
+      anonymousActorId: '999888777',
+    });
+    expect(normalGroup.actorId).toBe('1000222333');
+
+    await expect(
+      publishGroupPost(ctx, {
+        groupId: '555444333',
+        message: 'Invalid anon id',
+        anonymous: true,
+        anonymousActorId: 'bad-id',
+      }),
+    ).rejects.toMatchObject({ category: 'validation' });
 
     const scheduledAt = Math.floor(Date.now() / 1000) + 3600;
     const biz = await publishBusinessPost(ctx, {
@@ -335,6 +367,15 @@ describe('domains/posts/reels', () => {
     expect(info.actorId).toBe('444555666');
     expect(info.playableUrl).toBe('https://cdn.example.invalid/reel.mp4');
     expect(info.feedbackId).toBe(Buffer.from('feedback:999000111', 'utf8').toString('base64'));
+
+    for (const badSchedule of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      await expect(
+        publishReel(ctx, { videoId: '888111222', caption: 'Bad schedule', scheduledPublishTime: badSchedule }),
+      ).rejects.toMatchObject({ category: 'validation' });
+      await expect(
+        publishBusinessReel(ctx, { pageId: '444555666', videoId: '888111222', caption: 'Bad schedule', scheduledPublishTime: badSchedule }),
+      ).rejects.toMatchObject({ category: 'validation' });
+    }
   });
 });
 

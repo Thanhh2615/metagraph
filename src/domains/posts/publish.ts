@@ -124,19 +124,31 @@ export async function publishPersonalPost(ctx: DomainContext, input: PublishPers
   return extractPublishPostResult(res, actorId);
 }
 
+async function resolveGroupActorId(
+  ctx: DomainContext,
+  groupId: string,
+  anonymous: boolean,
+  anonymousActorId: string | undefined,
+  callOpts?: DomainCallOptions,
+): Promise<string> {
+  if (!anonymous) return resolvePostActorId(ctx, callOpts);
+  const explicit = anonymousActorId?.trim() ?? '';
+  if (explicit.length > 0) return requirePositiveId(explicit, 'anonymousActorId');
+  const dialogRes = await ctx.executor.execute('posts.groupAnonymousComposer', { groupID: groupId }, toExecuteOptions(callOpts));
+  const discoveredAnonId = findNestedTypeId(dialogRes.raw.mergedData, 'GroupAnonAuthorProfile');
+  if (discoveredAnonId === undefined) {
+    throw new MetaGraphError({ category: 'validation', message: 'Anonymous group actor ID could not be resolved' });
+  }
+  return discoveredAnonId;
+}
+
 /** Publishes a post to a group, optionally resolving an anonymous group author profile. */
 export async function publishGroupPost(ctx: DomainContext, input: PublishGroupPostInput, callOpts?: DomainCallOptions): Promise<PublishPostResult> {
   const groupId = requirePositiveId(input.groupId, 'groupId');
   const msg = await formatPostMessagePayload(input.message);
   assertContentPresent(msg.text, input.attachments);
   const anonymous = input.anonymous === true;
-  let effectiveActorId = input.anonymousActorId?.trim() || resolvePostActorId(ctx, callOpts);
-  if (anonymous && !input.anonymousActorId) {
-    const dialogRes = await ctx.executor.execute('posts.groupAnonymousComposer', { groupID: groupId }, toExecuteOptions(callOpts));
-    const discoveredAnonId = findNestedTypeId(dialogRes.raw.mergedData, 'GroupAnonAuthorProfile');
-    if (discoveredAnonId === undefined) throw new MetaGraphError({ category: 'validation', message: 'Anonymous group actor ID could not be resolved' });
-    effectiveActorId = discoveredAnonId;
-  }
+  const effectiveActorId = await resolveGroupActorId(ctx, groupId, anonymous, input.anonymousActorId, callOpts);
   const res = await ctx.executor.execute(
     anonymous ? 'posts.createGroupAnonymous' : 'posts.createGroup',
     {
@@ -152,7 +164,7 @@ export async function publishGroupPost(ctx: DomainContext, input: PublishGroupPo
       },
       feedLocation: 'GROUP', renderLocation: 'group', isGroup: true,
     },
-    toExecuteOptions(callOpts, ...(anonymous ? [{ anonymous: true }] : [])),
+    toExecuteOptions(callOpts),
   );
   return extractPublishPostResult(res, effectiveActorId);
 }

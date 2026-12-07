@@ -57,19 +57,33 @@ export interface AuthDomain {
 
 /** Creates a `DomainContext`-bound `AuthDomain` instance. */
 export function createAuthDomain(ctx: DomainContext): AuthDomain {
+  const defaultProfile = ctx.profile;
   return {
-    resolveDefaultCookieDomain,
-    parseCookieString,
+    resolveDefaultCookieDomain: (profile) => resolveDefaultCookieDomain(profile ?? defaultProfile),
+    parseCookieString: (options, profile) => parseCookieString(options, profile ?? defaultProfile),
     formatCookieHeader,
     getPageCookieString,
-    applyCookiesToPage,
+    applyCookiesToPage: (page, cookies, options) =>
+      applyCookiesToPage(
+        page,
+        cookies,
+        defaultProfile !== undefined && options?.profile === undefined
+          ? { ...options, profile: defaultProfile }
+          : options,
+      ),
     normalizeTwoFactorSecret,
     generateTwoFactorCode,
     getTwoFactorCode,
     detectCheckpointFromUrl,
     resolvePageUrl,
     inspectPageCheckpoint,
-    isSessionAuthenticated,
+    isSessionAuthenticated: (page, options) =>
+      isSessionAuthenticated(
+        page,
+        defaultProfile !== undefined && options?.profile === undefined
+          ? { ...options, profile: defaultProfile }
+          : options,
+      ),
     readDetailErrorContext,
     verifyScrapingWarning: (options) => verifyScrapingWarning(ctx, options),
     checkLiveUid: (uid, options) => checkLiveUid(ctx, uid, options),
