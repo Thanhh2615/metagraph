@@ -1,11 +1,7 @@
 import { MetaGraphError } from './errors.js';
 
-interface ScannerState {
-  readonly stack: Array<'{' | '['>;
-  inString: boolean;
-  escaped: boolean;
-  startIndex: number;
-}
+const JSON_TOKEN_OR_NUMBER_RE = /"(?:\\.|[^"\\])*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
+const LARGE_INT_RE = /^-?\d{16,}$/;
 
 function formatControlEscape(code: number): string {
   if (code === 0x0a) return '\\n';
@@ -23,11 +19,10 @@ export function escapeRawJsonStringControls(value: string): string {
 
   for (let i = 0; i < value.length; i += 1) {
     const code = value.charCodeAt(i);
-    if (!inString && code === 0x22) {
-      inString = true;
+    if (!inString) {
+      if (code === 0x22) inString = true;
       continue;
     }
-    if (!inString) continue;
     if (escaped) {
       escaped = false;
       continue;
@@ -51,6 +46,18 @@ export function escapeRawJsonStringControls(value: string): string {
   return chunks.join('');
 }
 
+/**
+ * Parses JSON while quoting unquoted `>= 16`-digit integers outside string literals
+ * so 64-bit entity IDs do not lose precision in IEEE-754 numbers.
+ */
+export function parseJsonSafeBigInt(input: string): unknown {
+  const normalized = input.replace(JSON_TOKEN_OR_NUMBER_RE, (token) => {
+    if (token.startsWith('"')) return token;
+    return LARGE_INT_RE.test(token) ? `"${token}"` : token;
+  });
+  return JSON.parse(normalized);
+}
+
 function createParseError(message: string, operationKey?: string, cause?: unknown): MetaGraphError {
   return new MetaGraphError({
     category: 'parse',
@@ -60,72 +67,11 @@ function createParseError(message: string, operationKey?: string, cause?: unknow
   });
 }
 
-function isWhitespaceCode(code: number): boolean {
-  return code === 0x20 || code === 0x09 || code === 0x0a || code === 0x0d;
-}
-
 function parseJsonSlice(slice: string, operationKey?: string): unknown {
   try {
-    return JSON.parse(slice);
+    return parseJsonSafeBigInt(slice);
   } catch (error: unknown) {
     throw createParseError('Malformed JSON payload segment', operationKey, error);
-  }
-}
-
-function handleClosingDelimiter(
-  ch: '}' | ']',
-  index: number,
-  source: string,
-  state: ScannerState,
-  results: unknown[],
-  operationKey?: string,
-): void {
-  const expected = ch === '}' ? '{' : '[';
-  if (state.stack.pop() !== expected) {
-    throw createParseError(`Mismatched JSON delimiter '${ch}' at offset ${index}`, operationKey);
-  }
-  if (state.stack.length === 0) {
-    results.push(parseJsonSlice(source.slice(state.startIndex, index + 1), operationKey));
-    state.startIndex = -1;
-  }
-}
-
-function stepInsideString(ch: string, state: ScannerState): void {
-  if (state.escaped) {
-    state.escaped = false;
-    return;
-  }
-  if (ch === '\\') {
-    state.escaped = true;
-    return;
-  }
-  if (ch === '"') {
-    state.inString = false;
-  }
-}
-
-function stepInsideContainer(
-  ch: string,
-  index: number,
-  source: string,
-  state: ScannerState,
-  results: unknown[],
-  operationKey?: string,
-): void {
-  if (state.inString) {
-    stepInsideString(ch, state);
-    return;
-  }
-  if (ch === '"') {
-    state.inString = true;
-    return;
-  }
-  if (ch === '{' || ch === '[') {
-    state.stack.push(ch);
-    return;
-  }
-  if (ch === '}' || ch === ']') {
-    handleClosingDelimiter(ch, index, source, state, results, operationKey);
   }
 }
 
@@ -133,23 +79,52 @@ function stepInsideContainer(
 export function scanConcatenatedJson(text: string, operationKey?: string): unknown[] {
   const normalized = escapeRawJsonStringControls(text);
   const results: unknown[] = [];
-  const state: ScannerState = { stack: [], inString: false, escaped: false, startIndex: -1 };
+  const stack: Array<'{' | '['> = [];
+  let inString = false;
+  let escaped = false;
+  let startIndex = -1;
 
   for (let i = 0; i < normalized.length; i += 1) {
     const ch = normalized.charAt(i);
-    if (state.stack.length > 0) {
-      stepInsideContainer(ch, i, normalized, state, results, operationKey);
+    if (stack.length === 0) {
+      const code = normalized.charCodeAt(i);
+      if (code === 0x20 || code === 0x09 || code === 0x0a || code === 0x0d) continue;
+      if (ch !== '{' && ch !== '[') {
+        throw createParseError(`Unexpected token outside JSON container at offset ${i}`, operationKey);
+      }
+      startIndex = i;
+      stack.push(ch);
       continue;
     }
-    if (isWhitespaceCode(normalized.charCodeAt(i))) continue;
-    if (ch !== '{' && ch !== '[') {
-      throw createParseError(`Unexpected token outside JSON container at offset ${i}`, operationKey);
+
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
     }
-    state.startIndex = i;
-    state.stack.push(ch);
+
+    if (ch === '"') {
+      inString = true;
+    } else if (ch === '{' || ch === '[') {
+      stack.push(ch);
+    } else if (ch === '}' || ch === ']') {
+      const expected = ch === '}' ? '{' : '[';
+      if (stack.pop() !== expected) {
+        throw createParseError(`Mismatched JSON delimiter '${ch}' at offset ${i}`, operationKey);
+      }
+      if (stack.length === 0) {
+        results.push(parseJsonSlice(normalized.slice(startIndex, i + 1), operationKey));
+        startIndex = -1;
+      }
+    }
   }
 
-  if (state.inString || state.stack.length > 0) {
+  if (inString || stack.length > 0) {
     throw createParseError('Unexpected end of JSON input', operationKey);
   }
   if (results.length === 0) {

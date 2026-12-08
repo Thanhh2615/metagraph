@@ -83,6 +83,8 @@ export interface CreateCommentInput {
   readonly photoIds?: readonly string[];
   readonly videoIds?: readonly string[];
   readonly attachments?: readonly CommentAttachmentInput[];
+  /** Optional raw attachment path/URL list; when provided with only blank entries, `uploadAttachment` is skipped. */
+  readonly attachmentSources?: readonly (string | null | undefined)[];
   readonly uploadAttachment?: CommentAttachmentUploader;
   readonly groupId?: string;
   readonly isReel?: boolean;
@@ -107,12 +109,16 @@ export interface ReplyCommentInput {
   readonly photoIds?: readonly string[];
   readonly videoIds?: readonly string[];
   readonly attachments?: readonly CommentAttachmentInput[];
+  /** Optional raw attachment path/URL list; when provided with only blank entries, `uploadAttachment` is skipped. */
+  readonly attachmentSources?: readonly (string | null | undefined)[];
   readonly uploadAttachment?: CommentAttachmentUploader;
   readonly groupId?: string;
   readonly isReel?: boolean;
   readonly feedLocation?: string;
   readonly originUrl?: string;
   readonly allowedPermalinkHosts?: readonly string[];
+  /** When `true` and `ctx.page.goto` is available, navigates to the comment target unless already on it. */
+  readonly navigateToTarget?: boolean;
   readonly resolveTarget?: FeedbackTargetResolver;
 }
 
@@ -130,6 +136,8 @@ export interface CreateAnonymousCommentInput {
   readonly photoIds?: readonly string[];
   readonly videoIds?: readonly string[];
   readonly attachments?: readonly CommentAttachmentInput[];
+  /** Optional raw attachment path/URL list; when provided with only blank entries, `uploadAttachment` is skipped. */
+  readonly attachmentSources?: readonly (string | null | undefined)[];
   readonly uploadAttachment?: CommentAttachmentUploader;
   readonly resolveTarget?: FeedbackTargetResolver;
 }

@@ -74,15 +74,15 @@ describe('LiveDiscovery', () => {
     Object.defineProperty(providedVariables, 'constructor', { value: 'evil', enumerable: true });
 
     const page: PageDriver = {
-      evaluate: vi.fn(async <T, A extends readonly unknown[] = readonly unknown[]>(script: string, args?: A) => {
+      evaluate: vi.fn(async (script: string, args?: readonly unknown[]) => {
         evaluateCalls.push({ script, args });
         return {
           found: true,
           docId: '987654321',
           providedVariables,
           argumentNames: ['input', '', 123, 'count', 'constructor', '__proto__'],
-        } as T;
-      }),
+        };
+      }) as unknown as PageDriver['evaluate'],
       cookies: vi.fn(async () => []),
     };
 
@@ -116,7 +116,7 @@ describe('LiveDiscovery', () => {
   it('deduplicates 10 concurrent discover calls for the same operationKey via SingleFlight (Review Focus #5)', async () => {
     const gate = createDeferred<unknown>();
     const page: PageDriver = {
-      evaluate: vi.fn(async <T>() => gate.promise as Promise<T>),
+      evaluate: vi.fn(async () => gate.promise) as unknown as PageDriver['evaluate'],
       cookies: vi.fn(async () => []),
     };
 
@@ -186,7 +186,7 @@ describe('LiveDiscovery', () => {
 
     const gate = createDeferred<unknown>();
     const page: PageDriver = {
-      evaluate: vi.fn(async <T>() => gate.promise as Promise<T>),
+      evaluate: vi.fn(async () => gate.promise) as unknown as PageDriver['evaluate'],
       cookies: vi.fn(async () => []),
     };
 
@@ -212,7 +212,7 @@ describe('LiveDiscovery', () => {
     const ac3 = new AbortController();
     const lateRejectGate = createDeferred<unknown>();
     const rejectPage: PageDriver = {
-      evaluate: vi.fn(async <T>() => lateRejectGate.promise as Promise<T>),
+      evaluate: vi.fn(async () => lateRejectGate.promise) as unknown as PageDriver['evaluate'],
       cookies: vi.fn(async () => []),
     };
     const rejectDiscovery = new LiveDiscovery({ page: rejectPage });

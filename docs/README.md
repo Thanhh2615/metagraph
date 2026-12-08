@@ -5,10 +5,10 @@ MetaGraph documentation follows four categories so you can jump straight to what
 ## Documentation Map
 
 ### Tutorial
-- **[Getting Started](getting-started.md)** — Install the package, wire a `WireProfile`, author a manifest registry, run your first typed query/mutation, call `client.domains`, and write offline unit tests.
+- **[Getting Started](getting-started.md)** — Install the package, wire a `WireProfile`, author a manifest registry, run your first typed query/mutation, call `client.<api>` facades or standalone domain functions, and write offline unit tests.
 
 ### Guides
-- **[Web Domains](domains.md)** — Complete usage guide and method tables for all 12 web domain modules on `client.domains` (`auth`, `account`, `media`, `posts`, `comments`, `interactions`, `groups`, `pages`, `friends`, `business`, `recovery`, `livestream`).
+- **[Web Domains](domains.md)** — Complete usage guide and method tables for all 12 web domain namespaces (`auth`, `account`, `media`, `posts`, `comments`, `interactions`, `groups`, `pages`, `friends`, `business`, `recovery`, `livestream`) and the 16 top-level `MetaGraph` `*Api` modules.
 - **[Mobile & E2EE](mobile-and-e2ee.md)** — Headless `metagraph/mobile` client, device catalogs, password crypto, stop latch, `metagraph/e2ee` Noise/Signal messaging, and optional peer installation.
 - **[Wire Profile](wire-profile.md)** — Override neutral placeholder origins, paths, headers, form/cookie keys, token patterns, and `MobileWireProfile` / `E2EEWireProfile` settings without leaking secrets into source control.
 - **[Registry & Discovery](registry-and-discovery.md)** — Author `OperationSpec` entries, compose shared `flagPresets`, sync remote overrides via ETag + TTL, and enable `LiveDiscovery` self-healing.
@@ -29,7 +29,7 @@ MetaGraph documentation follows four categories so you can jump straight to what
 | Goal | Start Here |
 | --- | --- |
 | Run a first request from scratch | [Getting Started](getting-started.md) |
-| Use `client.domains.*` (posts, groups, pages, business, etc.) | [Web Domains](domains.md) |
+| Use `client.<api>.*` or standalone domain functions (`posts`, `groups`, `pages`, `business`, etc.) | [Web Domains](domains.md) |
 | Use headless `metagraph/mobile` or encrypted `metagraph/e2ee` | [Mobile & E2EE](mobile-and-e2ee.md) |
 | Connect MetaGraph to a real GraphQL/Relay, mobile, or E2EE host | [Wire Profile](wire-profile.md) |
 | Update rotated `docId`s from a browser capture | [CLI Reference — `harvest`](cli-reference.md#harvest) |

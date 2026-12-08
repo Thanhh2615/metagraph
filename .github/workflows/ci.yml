@@ -24,8 +24,6 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 12
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -42,11 +40,11 @@ jobs:
       - name: Lint
         run: pnpm run lint
 
-      - name: Test
-        run: pnpm test
-
       - name: Build
         run: pnpm run build
+
+      - name: Test
+        run: pnpm test
 
       - name: Validate bundled registry
         run: node dist/cli/index.js validate ./registry
@@ -55,3 +53,53 @@ jobs:
         run: |
           node --input-type=module -e "import { createMetaGraph } from 'metagraph'; import { createMobileClient } from 'metagraph/mobile'; import { createE2EEChannel } from 'metagraph/e2ee'; const c = await createMetaGraph(); const m = createMobileClient(); const e = createE2EEChannel(); console.log('ESM_OK', c.registry.listKeys().length, typeof m.auth.loginRestFlow, typeof e.connect);"
           node --input-type=commonjs -e "const { createMetaGraph } = require('metagraph'); const { createMobileClient } = require('metagraph/mobile'); const { createE2EEChannel } = require('metagraph/e2ee'); Promise.resolve(createMetaGraph()).then(c => console.log('CJS_OK', c.registry.listKeys().length, typeof createMobileClient, typeof createE2EEChannel));"
+
+      - name: Verify strict consumer DTS without optional peers
+        run: |
+          rm -rf /tmp/metagraph-pack /tmp/dts-consumer
+          mkdir -p /tmp/metagraph-pack /tmp/dts-consumer/node_modules/metagraph
+          pnpm pack --pack-destination /tmp/metagraph-pack
+          tar -xzf /tmp/metagraph-pack/metagraph-*.tgz --strip-components=1 -C /tmp/dts-consumer/node_modules/metagraph
+
+          for dep in axios form-data https-proxy-agent socks-proxy-agent typescript; do
+            ln -s "${GITHUB_WORKSPACE}/node_modules/${dep}" "/tmp/dts-consumer/node_modules/${dep}"
+          done
+          mkdir -p /tmp/dts-consumer/node_modules/@types
+          ln -s "${GITHUB_WORKSPACE}/node_modules/@types/node" "/tmp/dts-consumer/node_modules/@types/node"
+
+          cat > /tmp/dts-consumer/package.json << 'EOF'
+          { "name": "dts-consumer", "private": true, "type": "module" }
+          EOF
+          cat > /tmp/dts-consumer/tsconfig.json << 'EOF'
+          {
+            "compilerOptions": {
+              "target": "ES2022",
+              "module": "nodenext",
+              "moduleResolution": "nodenext",
+              "strict": true,
+              "exactOptionalPropertyTypes": true,
+              "noUncheckedIndexedAccess": true,
+              "noImplicitOverride": true,
+              "skipLibCheck": false,
+              "noEmit": true,
+              "types": ["node"]
+            },
+            "include": ["consumer.ts", "consumer.cts"]
+          }
+          EOF
+          cat > /tmp/dts-consumer/consumer.ts << 'EOF'
+          import { createMetaGraph, MetaGraph, type MetaGraphOptions, type PostApi } from 'metagraph';
+          import { createMobileClient, type MobileClient } from 'metagraph/mobile';
+          import { createE2EEChannel, type E2EEChannel } from 'metagraph/e2ee';
+
+          const opts: MetaGraphOptions = { timeoutMs: 10_000 };
+          const clientPromise: Promise<MetaGraph> = createMetaGraph(opts);
+          const mobile: MobileClient = createMobileClient();
+          const channel: E2EEChannel = createE2EEChannel();
+          void clientPromise;
+          void mobile;
+          void channel;
+          export type PostApiCheck = PostApi;
+          EOF
+          cp /tmp/dts-consumer/consumer.ts /tmp/dts-consumer/consumer.cts
+          (cd /tmp/dts-consumer && node ./node_modules/typescript/bin/tsc -p tsconfig.json)

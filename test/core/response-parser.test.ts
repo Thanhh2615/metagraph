@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MetaGraphError } from '../../src/core/protocol/errors.js';
 import {
   escapeRawJsonStringControls,
+  parseJsonSafeBigInt,
   scanConcatenatedJson,
 } from '../../src/core/protocol/json-scanner.js';
 import { extractByPaths, parseWireResponse } from '../../src/core/protocol/response-parser.js';
@@ -275,5 +276,23 @@ describe('extractByPaths', () => {
 
     expect(extractByPaths(payload, ['__proto__.toString', 'constructor.name'])).toBeUndefined();
     expect(extractByPaths(payload, [])).toBeUndefined();
+  });
+});
+
+describe('parseJsonSafeBigInt', () => {
+  it('quotes unquoted 16+ digit integers while preserving short ints, floats, scientific notation, and strings', () => {
+    const raw =
+      '{"uid":61551234567890123,"short":123456789012345,"neg":-61551234567890123,' +
+      '"float":1234567890123456.5,"sci":1234567890123456e2,"text":"keep \\"61551234567890123\\" raw"}';
+    const parsed = parseJsonSafeBigInt(raw) as Record<string, unknown>;
+    expect(parsed['uid']).toBe('61551234567890123');
+    expect(parsed['short']).toBe(123456789012345);
+    expect(parsed['neg']).toBe('-61551234567890123');
+    expect(typeof parsed['float']).toBe('number');
+    expect(typeof parsed['sci']).toBe('number');
+    expect(parsed['text']).toBe('keep "61551234567890123" raw');
+
+    const frames = scanConcatenatedJson('{"id":90071992547409931}\n{"id":42}');
+    expect(frames).toEqual([{ id: '90071992547409931' }, { id: 42 }]);
   });
 });

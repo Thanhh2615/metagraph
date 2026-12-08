@@ -9,8 +9,8 @@ import type { GraphRequest, TransportAdapter } from '../../src/core/transport/co
 import { GraphExecutor } from '../../src/core/transport/graph-executor.js';
 import type { DomainContext } from '../../src/domains/_shared/context.js';
 import { encodeApprovalTargetId, encodeFeedbackId } from '../../src/domains/_shared/feedback.js';
+import { ReactionApi, ShareApi, StoryApi } from '../../src/api/social.api.js';
 import {
-  createInteractionsDomain,
   listReactions,
   listReshares,
   markStorySeen,
@@ -337,20 +337,22 @@ describe('domains/interactions/stories', () => {
     ).rejects.toBeInstanceOf(MetaGraphError);
     expect(requests.length).toBe(beforePrivacyCount);
 
-    const domain = createInteractionsDomain(ctx);
-    expect(typeof domain.reactToPost).toBe('function');
-    expect(typeof domain.reactToComment).toBe('function');
-    expect(typeof domain.reactToReel).toBe('function');
-    expect(typeof domain.listReactions).toBe('function');
-    expect(typeof domain.shareToWall).toBe('function');
-    expect(typeof domain.shareToGroup).toBe('function');
-    expect(typeof domain.shareToStory).toBe('function');
-    expect(typeof domain.listReshares).toBe('function');
-    expect(typeof domain.scrapeShareLink).toBe('function');
-    expect(typeof domain.replyToStory).toBe('function');
-    expect(typeof domain.reactToStory).toBe('function');
-    expect(typeof domain.markStorySeen).toBe('function');
-    expect(typeof domain.updateStoryPrivacy).toBe('function');
+    const reactionApi = new ReactionApi(ctx);
+    const shareApi = new ShareApi(ctx);
+    const storyApi = new StoryApi(ctx);
+    expect(typeof reactionApi.reactPost).toBe('function');
+    expect(typeof reactionApi.reactComment).toBe('function');
+    expect(typeof reactionApi.reactReel).toBe('function');
+    expect(typeof reactionApi.scanReactions).toBe('function');
+    expect(typeof shareApi.shareWall).toBe('function');
+    expect(typeof shareApi.shareGroup).toBe('function');
+    expect(typeof shareApi.shareStory).toBe('function');
+    expect(typeof shareApi.scanShares).toBe('function');
+    expect(typeof shareApi.scrapeShareLink).toBe('function');
+    expect(typeof storyApi.replyStory).toBe('function');
+    expect(typeof storyApi.reactStory).toBe('function');
+    expect(typeof storyApi.increaseStoryView).toBe('function');
+    expect(typeof storyApi.updateStoryPrivacy).toBe('function');
 
     await expect(
       reactToStory(ctx, { storyId: 'st-1', reaction: 'invalid' }),

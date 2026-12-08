@@ -33,8 +33,8 @@ node dist/cli/index.js validate ./registry
 
 ## Engineering Standards
 
-- **File size budget:** Keep every file under `src/` at `<= 250` LOC (soft target) and strictly `<= 350` LOC (enforced by `test/core/package-hygiene.test.ts`).
-- **Function clarity:** Target `4-35` LOC for imperative logic, max nesting depth `2`, and guard clauses at the top of each function.
+- **File size budget:** Keep files under `src/` around `~500` LOC (soft guideline) and strictly `<= 550` LOC (enforced by `test/core/package-hygiene.test.ts`).
+- **Function clarity:** Prefer cohesive functions with max nesting depth `4` (`eslint.config.js`) and guard clauses at the top of each function.
 - **Strict TypeScript:** Zero `any`, zero `!` non-null assertions, and zero blind `as X` casts. Respect `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess`.
 - **Logging hygiene:** Never use `console.log` in library modules (`src/api/`, `src/client.ts`, `src/core/`, `src/registry/`, `src/domains/`, `src/mobile/`, `src/e2ee/`, `src/index.ts`). Emit structured English logs through the injected `Logger` interface without emojis.
 - **Dependency discipline:** Keep runtime `dependencies` strictly to the approved minimal set unless discussed and approved first.

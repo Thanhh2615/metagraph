@@ -3,7 +3,7 @@ import { MetaGraphError } from '../../core/protocol/errors.js';
 import { isRecord, readString } from '../../core/utils/guard.js';
 import {
   type ConnectionSlice, type DomainCallOptions, type DomainContext, extractConnection,
-  parseCompactCount, readPath, requireNonEmpty, requirePositiveId, toExecuteOptions,
+  parseCompactCount, readPath, requireActorId, requireNonEmpty, requirePositiveId, toExecuteOptions,
 } from '../_shared/context.js';
 import { type CursorPageResult, paginateCursor, type PaginateCursorResult } from '../_shared/pagination.js';
 import type {
@@ -33,9 +33,7 @@ export function normalizeGroupIdentifier(raw: string, fieldName = 'groupId'): st
 
 /** Resolves explicit or active session actor ID for group operations. */
 export function resolveGroupsActorId(ctx: DomainContext, options?: DomainCallOptions): string {
-  const candidate = options?.expectedActorId ?? options?.actorId ?? ctx.session?.getActiveActorId();
-  if (candidate !== undefined && candidate.trim().length > 0) return candidate.trim();
-  throw new MetaGraphError({ category: 'validation', message: 'Active actorId is required for group operations' });
+  return requireActorId(ctx, options, options?.expectedActorId ?? options?.actorId, 'group');
 }
 
 /** Builds standardized `paginateCursor` arguments for group queries. */

@@ -131,7 +131,7 @@ describe('domains/_shared/context', () => {
       hasNextPage: false,
     });
 
-    expect(parseCompactCount('291,5K thành viên')).toBe(291_500);
+    expect(parseCompactCount('291,5K members')).toBe(291_500);
     expect(parseCompactCount('3.2M members')).toBe(3_200_000);
     expect(parseCompactCount('1,234 members')).toBe(1_234);
     expect(parseCompactCount('1.5B')).toBe(1_500_000_000);

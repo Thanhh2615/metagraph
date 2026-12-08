@@ -5,15 +5,16 @@ import { describe, expect, it, vi } from 'vitest';
 import { MetaGraphError } from '../../src/core/protocol/errors.js';
 import { DEFAULT_WIRE_PROFILE } from '../../src/core/protocol/wire-profile.js';
 import { SessionStore } from '../../src/core/session/session-store.js';
-import type { GraphRequest, TransportAdapter } from '../../src/core/transport/contracts.js';
+import type { GraphRequest, PageDriver, TransportAdapter } from '../../src/core/transport/contracts.js';
 import { GraphExecutor } from '../../src/core/transport/graph-executor.js';
 import type { DomainContext } from '../../src/domains/_shared/context.js';
 import { encodeFeedbackId } from '../../src/domains/_shared/feedback.js';
+import { CommentApi } from '../../src/api/content.api.js';
 import {
   commentAnonymous,
   commentLivestream,
   createComment,
-  createCommentsDomain,
+  isCurrentCommentTargetUrl,
   listComments,
   pinLivestreamComment,
   publishVideoComment,
@@ -324,14 +325,14 @@ describe('domains/comments/write (createComment & replyComment)', () => {
     const pubInput = requests[4]?.variables['input'] as Record<string, unknown>;
     expect((pubInput['basic_data'] as Record<string, unknown>)['video_id']).toBe('666555');
 
-    const domain = createCommentsDomain(ctx);
-    expect(typeof domain.list).toBe('function');
-    expect(typeof domain.create).toBe('function');
-    expect(typeof domain.reply).toBe('function');
-    expect(typeof domain.createAnonymous).toBe('function');
-    expect(typeof domain.commentLivestream).toBe('function');
-    expect(typeof domain.pinLivestreamComment).toBe('function');
-    expect(typeof domain.publishVideoComment).toBe('function');
+    const api = new CommentApi(ctx);
+    expect(typeof api.scanComments).toBe('function');
+    expect(typeof api.commentPost).toBe('function');
+    expect(typeof api.replyComment).toBe('function');
+    expect(typeof api.commentPostAnonymous).toBe('function');
+    expect(typeof api.commentLivestream).toBe('function');
+    expect(typeof api.pinCommentLivestream).toBe('function');
+    expect(typeof api.commentVideo).toBe('function');
 
     await expect(
       replyComment(ctx, { postId: '', commentId: '555', message: 'No parent' }),
@@ -352,5 +353,74 @@ describe('domains/comments/write (createComment & replyComment)', () => {
     const presets = validatePresetDocument(presetsRaw);
     const manifest = validateManifestDocument(manifestRaw, new Set(Object.keys(presets)));
     expect(validateRegistryBundle({ presets, operations: manifest.operations })).toEqual([]);
+  });
+
+  it('matches comment target URLs safely, skips redundant navigation, and ignores blank attachmentSources', async () => {
+    expect(
+      isCurrentCommentTargetUrl(
+        'https://web.example.invalid/111222/posts/333444?comment_id=999001',
+        { parentId: '333444', commentId: '999001' },
+      ),
+    ).toBe(true);
+    expect(
+      isCurrentCommentTargetUrl(
+        'https://web.example.invalid/permalink?story_id=333444&reply_comment_id=999002',
+        { parentId: '333444', commentId: '999002' },
+      ),
+    ).toBe(true);
+    expect(
+      isCurrentCommentTargetUrl(
+        'https://web.example.invalid/groups/1/posts/2/?comment_id=7',
+        { parentId: '2', commentId: '7', permalink: 'https://web.example.invalid/groups/1/posts/2?comment_id=7' },
+      ),
+    ).toBe(true);
+    expect(
+      isCurrentCommentTargetUrl(
+        'http://web.example.invalid/333444?comment_id=999001',
+        { parentId: '333444', commentId: '999001' },
+      ),
+    ).toBe(false);
+    expect(
+      isCurrentCommentTargetUrl(
+        'https://evil.example.test/333444?comment_id=999001',
+        { parentId: '333444', commentId: '999001' },
+      ),
+    ).toBe(false);
+
+    const { ctx } = await createCommentsContext(async () => ({
+      status: 200,
+      body: JSON.stringify({ data: { comment_create: { feedback_comment_edge: { node: { id: 'rep-1' } } } } }),
+    }));
+    const gotoMock = vi.fn(async () => undefined);
+    let currentUrl = 'https://web.example.invalid/333444/?comment_id=999001';
+    const page: PageDriver = {
+      url: () => currentUrl,
+      goto: gotoMock,
+      evaluate: async <T>() => ({}) as T,
+      cookies: async () => [],
+    };
+    const uploadAttachment = vi.fn(async () => [{ media: { id: 'should-not-run' } }]);
+
+    await replyComment(
+      { ...ctx, page },
+      {
+        postId: '333444',
+        commentId: '999001',
+        message: 'already here',
+        navigateToTarget: true,
+        attachmentSources: ['', '   ', null, undefined],
+        uploadAttachment,
+      },
+    );
+    expect(gotoMock).not.toHaveBeenCalled();
+    expect(uploadAttachment).not.toHaveBeenCalled();
+
+    currentUrl = 'https://web.example.invalid/other-page';
+    await replyComment(
+      { ...ctx, page },
+      { postId: '333444', commentId: '999001', message: 'need nav', navigateToTarget: true },
+    );
+    expect(gotoMock).toHaveBeenCalledTimes(1);
+    expect(gotoMock).toHaveBeenCalledWith('https://web.example.invalid/333444/?comment_id=999001', undefined);
   });
 });

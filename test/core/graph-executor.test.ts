@@ -155,12 +155,12 @@ describe('GraphExecutor', () => {
     const registry = await OperationRegistry.create({ bundled: createBundle() });
     const sentRequests: GraphRequest[] = [];
     const page: PageDriver = {
-      evaluate: vi.fn(async <T>() => ({
+      evaluate: vi.fn(async () => ({
         found: true,
         docId: '9999',
         providedVariables: { __relay_internal__pv__liveFlag: 'yes' },
         argumentNames: ['input'],
-      }) as T),
+      })) as unknown as PageDriver['evaluate'],
       cookies: vi.fn(async () => []),
     };
     const recordSpy = vi.spyOn(registry, 'recordDiscovery');
@@ -188,7 +188,10 @@ describe('GraphExecutor', () => {
       name: 'http',
       send: vi.fn<TransportAdapter['send']>(async () => ({ status: 200, body: { data: null, errors: [{ message: 'Cannot query field oldField on type Query' }] } })),
     };
-    const page2: PageDriver = { evaluate: vi.fn(async <T>() => ({ found: true, docId: '8888' }) as T), cookies: vi.fn(async () => []) };
+    const page2: PageDriver = {
+      evaluate: vi.fn(async () => ({ found: true, docId: '8888' })) as unknown as PageDriver['evaluate'],
+      cookies: vi.fn(async () => []),
+    };
     const executor2 = new GraphExecutor({
       registry: await OperationRegistry.create({ bundled: createBundle() }),
       session: createSession(),
@@ -205,7 +208,7 @@ describe('GraphExecutor', () => {
   it('does NOT trigger LiveDiscovery, fallbackDocIds, or retry on partial mutation data + schema error (Review Focus #2)', async () => {
     const registry = await OperationRegistry.create({ bundled: createBundle() });
     const page: PageDriver = {
-      evaluate: vi.fn(async <T>() => ({ found: true, docId: '9999' }) as T),
+      evaluate: vi.fn(async () => ({ found: true, docId: '9999' })) as unknown as PageDriver['evaluate'],
       cookies: vi.fn(async () => []),
     };
     const discovery = new LiveDiscovery({ page });
@@ -311,7 +314,7 @@ describe('GraphExecutor', () => {
 
     const fallbackPage: PageDriver = {
       cookies: vi.fn(async () => []),
-      evaluate: vi.fn(async <T>() => ({}) as T),
+      evaluate: vi.fn(async () => ({})) as unknown as PageDriver['evaluate'],
     };
     const httpClient = await createMetaGraph({
       session: { cookies: `${USER_COOKIE}=10001; xs=sec` },
@@ -371,7 +374,7 @@ describe('GraphExecutor', () => {
 
     const partialPage: PageDriver = {
       cookies: vi.fn(async () => [{ name: USER_COOKIE, value: '10001' }, { name: 'xs', value: 'part_sec' }]),
-      evaluate: vi.fn(async <T>() => ({}) as T),
+      evaluate: vi.fn(async () => ({})) as unknown as PageDriver['evaluate'],
     };
     const httpFallbackClient = await createMetaGraph({
       drivers: { page: partialPage },
@@ -394,15 +397,15 @@ describe('GraphExecutor', () => {
       });
 
       const page: PageDriver = {
-        evaluate: vi.fn(async <T>() => {
+        evaluate: vi.fn(async () => {
           await new Promise((resolve) => setTimeout(resolve, 10));
           return {
             found: true,
             docId: '9999',
             providedVariables: { __relay_internal__pv__baseFlag: true },
             argumentNames: ['input'],
-          } as T;
-        }),
+          };
+        }) as unknown as PageDriver['evaluate'],
         cookies: vi.fn(async () => []),
       };
       const recordSpy = vi.spyOn(registry, 'recordDiscovery');
@@ -437,11 +440,11 @@ describe('GraphExecutor', () => {
     }
 
     const samePresetPage: PageDriver = {
-      evaluate: vi.fn(async <T>() => ({
+      evaluate: vi.fn(async () => ({
         found: true,
         docId: '1001',
         providedVariables: { __relay_internal__pv__baseFlag: true },
-      }) as T),
+      })) as unknown as PageDriver['evaluate'],
       cookies: vi.fn(async () => []),
     };
     const driftTransport: TransportAdapter = {

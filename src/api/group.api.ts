@@ -1,5 +1,6 @@
-import type { DomainCallOptions } from '../domains/_shared/context.js';
+import type { DomainCallOptions, DomainContext } from '../domains/_shared/context.js';
 import type { PaginateCursorResult } from '../domains/_shared/pagination.js';
+import * as groupsFn from '../domains/groups/index.js';
 import type {
   AnswerGroupQuestionsOptions,
   ApprovePostByAuthorInput,
@@ -17,7 +18,6 @@ import type {
   GroupPendingPostEntry,
   GroupQuestionAnswerInput,
   GroupRoleKind,
-  GroupsDomain,
   GroupSearchResult,
   GroupSettingsUpdateOutcome,
   GroupsPaginationOptions,
@@ -39,123 +39,123 @@ import type {
   UpdateGroupSettingsInput,
 } from '../domains/groups/index.js';
 
-/** Familiar community group membership, feed, and moderation API wrapper over `GroupsDomain`. */
+/** Community group membership, feed, and moderation API bound directly to `DomainContext`. */
 export class GroupApi {
-  readonly #groups: GroupsDomain;
-  public constructor(groups: GroupsDomain) { this.#groups = groups; }
+  readonly #ctx: DomainContext;
+  public constructor(ctx: DomainContext) { this.#ctx = ctx; }
 
   public validateGroupId(identifier: string, fieldName?: string): string {
-    return this.#groups.validateGroupIdentifier(identifier, fieldName);
+    return groupsFn.validateGroupIdentifier(identifier, fieldName);
   }
   public normalizeGroupId(raw: string, fieldName?: string): string {
-    return this.#groups.normalizeGroupIdentifier(raw, fieldName);
+    return groupsFn.normalizeGroupIdentifier(raw, fieldName);
   }
   public parseGroupFeedPage(response: unknown, groupId: string): GroupFeedPageResult {
-    return this.#groups.parseGroupFeedPage(response, groupId);
+    return groupsFn.parseGroupFeedPage(response, groupId);
   }
   public getGroupBasicInfo(groupId: string, options?: DomainCallOptions & { readonly currentSection?: string }): Promise<Record<string, unknown>> {
-    return this.#groups.getGroupBasicInfo(groupId, options);
+    return groupsFn.getGroupBasicInfo(this.#ctx, groupId, options);
   }
   public getGroupAboutInfo(groupId: string, options?: DomainCallOptions): Promise<Record<string, unknown>> {
-    return this.#groups.getGroupAboutInfo(groupId, options);
+    return groupsFn.getGroupAboutInfo(this.#ctx, groupId, options);
   }
   public scanGroupInfo(groupId: string, mode?: GroupInfoMode, options?: DomainCallOptions): Promise<GroupDetailInfo> {
-    return this.#groups.getGroupInfo(groupId, mode, options);
+    return groupsFn.getGroupInfo(this.#ctx, groupId, mode, options);
   }
   public getGroupDiscussionContext(groupId: string, options?: DomainCallOptions): Promise<GroupDiscussionContext> {
-    return this.#groups.getGroupDiscussionContext(groupId, options);
+    return groupsFn.getGroupDiscussionContext(this.#ctx, groupId, options);
   }
   public scanGroupMembers(groupId: string, options?: ListGroupMembersOptions): Promise<PaginateCursorResult<GroupMemberEntry>> {
-    return this.#groups.listGroupMembers(groupId, options);
+    return groupsFn.listGroupMembers(this.#ctx, groupId, options);
   }
   public scanJoinedGroups(options?: GroupsPaginationOptions): Promise<PaginateCursorResult<GroupSummary>> {
-    return this.#groups.listJoinedGroups(options);
+    return groupsFn.listJoinedGroups(this.#ctx, options);
   }
   public scanGroupsByProfile(options: ListProfileGroupsOptions): Promise<PaginateCursorResult<GroupSummary>> {
-    return this.#groups.listProfileGroups(options);
+    return groupsFn.listProfileGroups(this.#ctx, options);
   }
   public scanManagedGroups(options?: GroupsPaginationOptions): Promise<PaginateCursorResult<GroupSummary>> {
-    return this.#groups.listManagedGroups(options);
+    return groupsFn.listManagedGroups(this.#ctx, options);
   }
   public scanPendingGroups(options?: GroupsPaginationOptions): Promise<PaginateCursorResult<GroupPendingJoinEntry>> {
-    return this.#groups.listPendingGroupJoins(options);
+    return groupsFn.listPendingGroupJoins(this.#ctx, options);
   }
   public scanGroupsByKeyword(keyword: string, options?: SearchGroupsByKeywordOptions): Promise<PaginateCursorResult<GroupSearchResult>> {
-    return this.#groups.searchGroupsByKeyword(keyword, options);
+    return groupsFn.searchGroupsByKeyword(this.#ctx, keyword, options);
   }
   public scanGroupsByLocation(keyword: string, options: SearchGroupsByLocationOptions): Promise<PaginateCursorResult<GroupSearchResult>> {
-    return this.#groups.searchGroupsByLocation(keyword, options);
+    return groupsFn.searchGroupsByLocation(this.#ctx, keyword, options);
   }
   public scanGroupSuggestions(options?: GroupsPaginationOptions): Promise<PaginateCursorResult<GroupSuggestionEntry>> {
-    return this.#groups.listGroupSuggestions(options);
+    return groupsFn.listGroupSuggestions(this.#ctx, options);
   }
   public joinGroup(groupId: string, options?: JoinGroupOptions): Promise<JoinGroupResult> {
-    return this.#groups.joinGroup(groupId, options);
+    return groupsFn.joinGroup(this.#ctx, groupId, options);
   }
   public leaveGroup(groupId: string, options?: DomainCallOptions): Promise<GroupMutationOutcome> {
-    return this.#groups.leaveGroup(groupId, options);
+    return groupsFn.leaveGroup(this.#ctx, groupId, options);
   }
   public leavePendingGroup(groupId: string, options?: DomainCallOptions): Promise<GroupMutationOutcome> {
-    return this.#groups.cancelPendingJoin(groupId, options);
+    return groupsFn.cancelPendingJoin(this.#ctx, groupId, options);
   }
   public scanJoinQuestions(groupId: string, options?: DomainCallOptions): Promise<GroupMembershipQuestionsResult> {
-    return this.#groups.getMembershipQuestions(groupId, options);
+    return groupsFn.getMembershipQuestions(this.#ctx, groupId, options);
   }
   public answerJoinQuestions(groupId: string, answers: readonly GroupQuestionAnswerInput[], options?: AnswerGroupQuestionsOptions): Promise<GroupMutationOutcome> {
-    return this.#groups.answerMembershipQuestions(groupId, answers, options);
+    return groupsFn.answerMembershipQuestions(this.#ctx, groupId, answers, options);
   }
   public inviteFriendsToGroup(groupId: string, userIds: readonly string[], options?: InviteGroupMembersOptions): Promise<GroupMutationOutcome> {
-    return this.#groups.inviteMembers(groupId, userIds, options);
+    return groupsFn.inviteMembers(this.#ctx, groupId, userIds, options);
   }
   public createGroup(input: CreateGroupInput, options?: DomainCallOptions): Promise<CreateGroupResult> {
-    return this.#groups.createGroup(input, options);
+    return groupsFn.createGroup(this.#ctx, input, options);
   }
   public updateGroupSettings(input: UpdateGroupSettingsInput, options?: DomainCallOptions): Promise<GroupSettingsUpdateOutcome> {
-    return this.#groups.updateSettings(input, options);
+    return groupsFn.updateSettings(this.#ctx, input, options);
   }
   public scanGroupPosts(groupId: string, options?: ListGroupFeedOptions): Promise<PaginateCursorResult<Record<string, unknown>>> {
-    return this.#groups.listGroupFeed(groupId, options);
+    return groupsFn.listGroupFeed(this.#ctx, groupId, options);
   }
   public scanGroupNewsFeed(options?: GroupsPaginationOptions): Promise<PaginateCursorResult<CrossGroupFeedItem>> {
-    return this.#groups.listCrossGroupFeed(options);
+    return groupsFn.listCrossGroupFeed(this.#ctx, options);
   }
   public scanGroupPostsByKeyword(groupId: string, keyword: string, options?: SearchGroupPostsOptions): Promise<PaginateCursorResult<Record<string, unknown>>> {
-    return this.#groups.searchGroupPosts(groupId, keyword, options);
+    return groupsFn.searchGroupPosts(this.#ctx, groupId, keyword, options);
   }
   public schedulePostGroup(input: ScheduleGroupPostInput, options?: DomainCallOptions): Promise<ScheduleGroupPostResult> {
-    return this.#groups.scheduleGroupPost(input, options);
+    return groupsFn.scheduleGroupPost(this.#ctx, input, options);
   }
   public scanPendingPosts(groupId: string, options?: ListPendingGroupPostsOptions): Promise<PaginateCursorResult<GroupPendingPostEntry>> {
-    return this.#groups.listPendingGroupPosts(groupId, options);
+    return groupsFn.listPendingGroupPosts(this.#ctx, groupId, options);
   }
   public acceptPendingPosts(groupId: string, targets: readonly PendingPostTarget[], options?: DomainCallOptions): Promise<GroupMutationOutcome> {
-    return this.#groups.approvePendingPosts(groupId, targets, options);
+    return groupsFn.approvePendingPosts(this.#ctx, groupId, targets, options);
   }
   public acceptPendingPost(groupId: string, target: PendingPostTarget, options?: DomainCallOptions): Promise<GroupMutationOutcome> {
-    return this.#groups.approvePendingPost(groupId, target, options);
+    return groupsFn.approvePendingPost(this.#ctx, groupId, target, options);
   }
   public removePendingPosts(groupId: string, targets: readonly PendingPostTarget[], options?: DomainCallOptions): Promise<GroupMutationOutcome> {
-    return this.#groups.declinePendingPosts(groupId, targets, options);
+    return groupsFn.declinePendingPosts(this.#ctx, groupId, targets, options);
   }
   public approvePostByAuthor(input: ApprovePostByAuthorInput, options?: DomainCallOptions): Promise<GroupMutationOutcome> {
-    return this.#groups.approvePostByAuthor(input, options);
+    return groupsFn.approvePostByAuthor(this.#ctx, input, options);
   }
   public approveParticipant(groupId: string, userId: string, options?: DomainCallOptions): Promise<GroupMutationOutcome> {
-    return this.#groups.approveParticipant(groupId, userId, options);
+    return groupsFn.approveParticipant(this.#ctx, groupId, userId, options);
   }
   public declineParticipant(groupId: string, userId: string, options?: DomainCallOptions): Promise<GroupMutationOutcome> {
-    return this.#groups.declinePendingMember(groupId, userId, options);
+    return groupsFn.declinePendingMember(this.#ctx, groupId, userId, options);
   }
   public approveAllParticipants(groupId: string, searchQuery?: string, options?: DomainCallOptions): Promise<GroupMutationOutcome> {
-    return this.#groups.approveAllPendingMembers(groupId, searchQuery, options);
+    return groupsFn.approveAllPendingMembers(this.#ctx, groupId, searchQuery, options);
   }
   public shareAdminRights(groupId: string, memberId: string, options?: DomainCallOptions): Promise<GroupMutationOutcome> {
-    return this.#groups.inviteGroupAdmin(groupId, memberId, options);
+    return groupsFn.inviteGroupAdmin(this.#ctx, groupId, memberId, options);
   }
   public shareModeratorRights(groupId: string, memberId: string, options?: DomainCallOptions): Promise<GroupMutationOutcome> {
-    return this.#groups.inviteGroupModerator(groupId, memberId, options);
+    return groupsFn.inviteGroupModerator(this.#ctx, groupId, memberId, options);
   }
   public acceptAdminRights(groupId: string, role?: GroupRoleKind, options?: DomainCallOptions): Promise<GroupMutationOutcome> {
-    return this.#groups.acceptGroupRoleInvite(groupId, role, options);
+    return groupsFn.acceptGroupRoleInvite(this.#ctx, groupId, role, options);
   }
 }

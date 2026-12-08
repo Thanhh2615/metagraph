@@ -1,6 +1,8 @@
 {
   "name": "metagraph",
-  "version": "0.2.0",
+  "version": "0.3.0",
+  "packageManager": "pnpm@12.18.0",
+  "sideEffects": false,
   "description": "Modular GraphQL/Relay and session automation SDK with declarative operation manifests and live self-healing",
   "keywords": [
     "graphql",
@@ -62,21 +64,27 @@
     },
     "./cli": {
       "import": "./dist/cli/index.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "bin": {
     "metagraph": "./dist/cli/index.js"
   },
   "files": [
     "dist",
-    "registry"
+    "registry",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsup",
-    "typecheck": "tsc --noEmit",
+    "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "eslint src test"
+    "lint": "eslint src test",
+    "lint:fix": "eslint src test --fix"
   },
   "dependencies": {
     "axios": "^1.7.9",

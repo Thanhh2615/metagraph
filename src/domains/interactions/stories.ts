@@ -7,6 +7,7 @@ import {
   readPath,
   requireNonEmpty,
   requirePositiveId,
+  resolveOptionalActorId,
   toExecuteOptions,
 } from '../_shared/context.js';
 import { createClientMutationId, formatCommentMessage, spinText } from '../_shared/text.js';
@@ -19,12 +20,6 @@ import {
   type StoryActionResult,
   type UpdateStoryPrivacyInput,
 } from './types.js';
-
-function resolveActorId(ctx: DomainContext, options?: DomainCallOptions): string | undefined {
-  const candidate = options?.actorId ?? options?.expectedActorId ?? ctx.session?.getActiveActorId();
-  const trimmed = typeof candidate === 'string' ? candidate.trim() : '';
-  return trimmed.length > 0 ? trimmed : undefined;
-}
 
 function buildStoryResult(
   raw: ExecutionResult<unknown>,
@@ -69,7 +64,7 @@ export async function replyToStory(
   const formatted = await formatCommentMessage(spun, input.resolveMentionName);
   const text = requireNonEmpty(formatted.text, 'message');
   const clientMutationId = createClientMutationId();
-  const actorId = resolveActorId(ctx, options);
+  const actorId = resolveOptionalActorId(ctx, options);
   const raw = await ctx.executor.execute(
     'interactions.replyStory',
     {
@@ -95,7 +90,7 @@ export async function reactToStory(
   const storyId = requireNonEmpty(input.storyId, 'storyId');
   const emoji = resolveStoryEmoji(input.reaction, input.random);
   const clientMutationId = createClientMutationId();
-  const actorId = resolveActorId(ctx, options);
+  const actorId = resolveOptionalActorId(ctx, options);
   const raw = await ctx.executor.execute(
     'interactions.replyStory',
     {
@@ -122,7 +117,7 @@ export async function markStorySeen(
   const bucketId = requireNonEmpty(input.bucketId, 'bucketId');
   const storyId = requireNonEmpty(input.storyId, 'storyId');
   const clientMutationId = createClientMutationId();
-  const actorId = resolveActorId(ctx, options);
+  const actorId = resolveOptionalActorId(ctx, options);
   const raw = await ctx.executor.execute(
     'interactions.seenStory',
     {
@@ -150,7 +145,7 @@ export async function updateStoryPrivacy(
     ? input.customParticipantIds.map((id) => requirePositiveId(id, 'customParticipantIds'))
     : undefined;
   const clientMutationId = createClientMutationId();
-  const actorId = resolveActorId(ctx, options);
+  const actorId = resolveOptionalActorId(ctx, options);
   const executeOptions = toExecuteOptions(options);
   const raw = await ctx.executor.execute(
     'interactions.changeStoryPrivacy',

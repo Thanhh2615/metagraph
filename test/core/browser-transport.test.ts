@@ -351,14 +351,14 @@ describe('BrowserTransport', () => {
   it('passes parameters via args array without interpolating user variables into script source', async () => {
     const evaluateCalls: Array<{ script: string; args: readonly unknown[] | undefined }> = [];
     const page: PageDriver = {
-      evaluate: vi.fn(async <T, A extends readonly unknown[] = readonly unknown[]>(script: string, args?: A) => {
+      evaluate: vi.fn(async (script: string, args?: readonly unknown[]) => {
         evaluateCalls.push({ script, args });
         return {
           status: 200,
           body: '{"data":{"ok":true}}',
           finalUrl: 'https://example.test/',
-        } as T;
-      }),
+        };
+      }) as unknown as PageDriver['evaluate'],
       cookies: vi.fn(async () => []),
     };
 
@@ -382,14 +382,14 @@ describe('BrowserTransport', () => {
   it('dispatches relay script when browserStrategy is relay and rejects malformed responses', async () => {
     let capturedScript = '';
     const page: PageDriver = {
-      evaluate: vi.fn(async <T>(script: string) => {
+      evaluate: vi.fn(async (script: string) => {
         capturedScript = script;
         return {
           status: 200,
           body: { data: { viewer: { id: '1' } } },
           finalUrl: 'https://example.test/',
-        } as T;
-      }),
+        };
+      }) as unknown as PageDriver['evaluate'],
       cookies: vi.fn(async () => []),
     };
 
@@ -405,7 +405,7 @@ describe('BrowserTransport', () => {
     expect(res.body).toEqual({ data: { viewer: { id: '1' } } });
 
     const brokenPage: PageDriver = {
-      evaluate: vi.fn(async <T>() => ({ status: 'not-a-number' }) as T),
+      evaluate: vi.fn(async () => ({ status: 'not-a-number' })) as unknown as PageDriver['evaluate'],
       cookies: vi.fn(async () => []),
     };
     const brokenTransport = new BrowserTransport({ page: brokenPage });
@@ -417,7 +417,7 @@ describe('BrowserTransport', () => {
 
   it('throws MetaGraphError(aborted) when AbortSignal is aborted before or during evaluation', async () => {
     const page: PageDriver = {
-      evaluate: vi.fn(() => new Promise(() => {})),
+      evaluate: vi.fn(() => new Promise(() => {})) as unknown as PageDriver['evaluate'],
       cookies: vi.fn(async () => []),
     };
     const transport = new BrowserTransport({ page });
@@ -446,7 +446,7 @@ describe('BrowserTransport', () => {
       { name: DEFAULT_WIRE_PROFILE.cookies.userId, value: '10001' },
     ];
     const page: PageDriver = {
-      evaluate: vi.fn(async <T>() => ({ csrfToken: 'HARVESTED_CSRF', lsdToken: 'HARVESTED_LSD' }) as T),
+      evaluate: vi.fn(async () => ({ csrfToken: 'HARVESTED_CSRF', lsdToken: 'HARVESTED_LSD' })) as unknown as PageDriver['evaluate'],
       cookies: vi.fn(async () => fakeCookies),
     };
 
@@ -538,7 +538,7 @@ describe('BrowserTransport', () => {
     expect(page.evaluate).not.toHaveBeenCalled();
 
     const evalPage: PageDriver = {
-      evaluate: vi.fn(async <T>() => ({ status: 200, body: '{}' }) as T),
+      evaluate: vi.fn(async () => ({ status: 200, body: '{}' })) as unknown as PageDriver['evaluate'],
       cookies: vi.fn(async () => []),
     };
     const customTimeoutTransport = new BrowserTransport({ page: evalPage, timeoutMs: 12_345 });

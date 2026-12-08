@@ -2,7 +2,7 @@ import { MetaGraphError } from '../../core/protocol/errors.js';
 import { DEFAULT_WIRE_PROFILE } from '../../core/protocol/wire-profile.js';
 import { computeJazoest } from '../../core/session/token-extractor.js';
 import { isRecord, readString } from '../../core/utils/guard.js';
-import { readPath, requireNonEmpty, requirePositiveId, toExecuteOptions, type DomainCallOptions, type DomainContext } from '../_shared/context.js';
+import { readPath, requireNonEmpty, requirePositiveId, resolveOptionalActorId, toExecuteOptions, type DomainCallOptions, type DomainContext } from '../_shared/context.js';
 import { createClientMutationId } from '../_shared/text.js';
 import { switchActor } from '../account/actor-switch.js';
 import type {
@@ -22,7 +22,7 @@ function buildSectionTokens(pageId: string, suffix: string): { readonly collecti
 }
 
 function resolveActorId(ctx: DomainContext, explicitId?: string): string | undefined {
-  return explicitId !== undefined ? requirePositiveId(explicitId, 'pageId') : ctx.session?.getActiveActorId();
+  return explicitId !== undefined ? requirePositiveId(explicitId, 'pageId') : resolveOptionalActorId(ctx);
 }
 
 function parseJsonSafe(rawText: string): unknown {

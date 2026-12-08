@@ -255,6 +255,8 @@ export interface UpdateEducationOptions extends DomainCallOptions {
 export interface SwitchActorOptions extends DomainCallOptions {
   readonly targetActorId: string;
   readonly referrer?: string;
+  /** Optional caller-supplied registry operation key overriding `'account.switchProfile'`. */
+  readonly operationKey?: string;
   readonly useRestFallback?: boolean;
   readonly useBrowserFallback?: boolean;
 }

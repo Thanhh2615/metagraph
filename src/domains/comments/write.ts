@@ -1,4 +1,5 @@
 import { MetaGraphError } from '../../core/protocol/errors.js';
+import { DEFAULT_WIRE_PROFILE } from '../../core/protocol/wire-profile.js';
 import type { ExecutionResult } from '../../core/transport/graph-executor.js';
 import { isRecord, readString } from '../../core/utils/guard.js';
 import {
@@ -7,11 +8,12 @@ import {
   readPath,
   requireNonEmpty,
   requirePositiveId,
+  resolveOptionalActorId,
   toExecuteOptions,
 } from '../_shared/context.js';
 import { encodeFeedbackId, normalizeCommentIdentity } from '../_shared/feedback.js';
 import { createClientMutationId, formatCommentMessage, type MentionRange, spinText } from '../_shared/text.js';
-import { resolveCommentTarget } from './list.js';
+import { isCurrentCommentTargetUrl, resolveCommentTarget } from './list.js';
 import type {
   CommentAttachmentInput,
   CommentAttachmentUploader,
@@ -30,18 +32,20 @@ interface MediaAttachmentSpec {
   readonly photoIds?: readonly string[];
   readonly videoIds?: readonly string[];
   readonly attachments?: readonly CommentAttachmentInput[];
+  readonly attachmentSources?: readonly (string | null | undefined)[];
   readonly uploadAttachment?: CommentAttachmentUploader;
 }
 
-function resolveActorId(ctx: DomainContext, options?: DomainCallOptions, explicit?: string): string | undefined {
-  const candidate = explicit ?? options?.actorId ?? options?.expectedActorId ?? ctx.session?.getActiveActorId();
-  const trimmed = typeof candidate === 'string' ? candidate.trim() : '';
-  return trimmed.length > 0 ? trimmed : undefined;
+function hasNonEmptyAttachmentSource(sources: readonly (string | null | undefined)[] | undefined): boolean {
+  if (sources === undefined) return true;
+  return sources.some((entry) => typeof entry === 'string' && entry.trim().length > 0);
 }
 
 async function resolveAttachments(spec: MediaAttachmentSpec): Promise<CommentAttachmentInput[] | null> {
   const collected: CommentAttachmentInput[] = [...(spec.attachments ?? [])];
-  if (spec.uploadAttachment !== undefined) collected.push(...(await spec.uploadAttachment()));
+  if (spec.uploadAttachment !== undefined && hasNonEmptyAttachmentSource(spec.attachmentSources)) {
+    collected.push(...(await spec.uploadAttachment()));
+  }
   for (const id of [spec.photoId, spec.videoId, ...(spec.photoIds ?? []), ...(spec.videoIds ?? [])]) {
     if (id !== undefined) collected.push({ media: { id: requireNonEmpty(id, 'mediaId') } });
   }
@@ -141,7 +145,7 @@ export async function createComment(ctx: DomainContext, input: CreateCommentInpu
   });
   const { message, attachments } = await preparePayload(input, input);
   const clientMutationId = createClientMutationId();
-  const actorId = resolveActorId(ctx, options);
+  const actorId = resolveOptionalActorId(ctx, options);
   const isReelRequest = target.isReel && target.groupId === undefined;
   const originUri = target.url.split('#')[0] ?? '';
   const tracking = target.tracking !== null ? [target.tracking] : target.encryptedTracking.length > 0 ? [target.encryptedTracking] : [null];
@@ -188,12 +192,35 @@ async function resolveReplyFeedbackId(
 
 /** Replies to an existing comment using normalized post/comment/permalink identities. */
 export async function replyComment(ctx: DomainContext, input: ReplyCommentInput, options?: DomainCallOptions): Promise<CommentWriteResult> {
-  const identity = normalizeCommentIdentity(input.postId, input.commentId, input.allowedPermalinkHosts !== undefined ? { allowedHosts: input.allowedPermalinkHosts } : undefined);
+  const identity = normalizeCommentIdentity(
+    input.postId,
+    input.commentId,
+    input.allowedPermalinkHosts !== undefined ? { allowedHosts: input.allowedPermalinkHosts } : undefined,
+  );
+  if (input.navigateToTarget === true && ctx.page !== undefined && typeof ctx.page.goto === 'function') {
+    const profile = ctx.profile ?? DEFAULT_WIRE_PROFILE;
+    const currentUrl = typeof ctx.page.url === 'function' ? String(await ctx.page.url()) : '';
+    const alreadyOnTarget = isCurrentCommentTargetUrl(currentUrl, identity, {
+      profile,
+      ...(input.allowedPermalinkHosts !== undefined ? { allowedHosts: input.allowedPermalinkHosts } : {}),
+    });
+    if (!alreadyOnTarget) {
+      const targetUrl =
+        identity.permalink ??
+        (identity.parentId.length > 0
+          ? `${profile.origins.web}/${identity.parentId}/?comment_id=${identity.commentId}`
+          : `${profile.origins.web}/${identity.commentId}`);
+      await ctx.page.goto(
+        targetUrl,
+        options?.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : undefined,
+      );
+    }
+  }
   const groupId = input.groupId !== undefined ? requirePositiveId(input.groupId, 'groupId') : undefined;
   const feedbackId = await resolveReplyFeedbackId(input, identity.parentId, identity.commentId, groupId, options?.signal);
   const { message, attachments } = await preparePayload(input, input);
   const clientMutationId = createClientMutationId();
-  const actorId = resolveActorId(ctx, options);
+  const actorId = resolveOptionalActorId(ctx, options);
   const parentTokenRaw = identity.parentId.length > 0 ? `comment:${identity.parentId}_${identity.commentId}` : `comment:${identity.commentId}`;
   const variables = {
     feedLocation: input.feedLocation ?? (input.isReel ? 'MEDIA_VIEWER' : groupId !== undefined ? 'GROUP' : 'PERMALINK'),
@@ -245,7 +272,7 @@ export async function pinLivestreamComment(ctx: DomainContext, input: PinLivestr
   const commentId = requireNonEmpty(input.commentId, 'commentId');
   const videoId = requirePositiveId(input.videoId, 'videoId');
   const clientMutationId = createClientMutationId();
-  const actorId = resolveActorId(ctx, options);
+  const actorId = resolveOptionalActorId(ctx, options);
   const variables = {
     feedLocation: 'TAHOE',
     scale: 1,
@@ -269,7 +296,7 @@ export async function commentLivestream(ctx: DomainContext, input: CommentLivest
   });
   const { message } = await preparePayload(input, {});
   const clientMutationId = createClientMutationId();
-  const actorId = resolveActorId(ctx, options);
+  const actorId = resolveOptionalActorId(ctx, options);
   const isPostMode = input.mode === 'post';
   const baseInput = buildBaseCommentInput({
     clientMutationId,
@@ -292,7 +319,7 @@ export async function commentLivestream(ctx: DomainContext, input: CommentLivest
 /** Publishes an already-uploaded comment video asset by `videoId` without importing media modules. */
 export async function publishVideoComment(ctx: DomainContext, input: PublishVideoCommentInput, options?: DomainCallOptions): Promise<CommentWriteResult> {
   const videoId = requirePositiveId(input.videoId, 'videoId');
-  const actorId = resolveActorId(ctx, options, input.actorId);
+  const actorId = resolveOptionalActorId(ctx, options, input.actorId);
   if (actorId === undefined) throw new MetaGraphError({ category: 'validation', message: 'actorId is required to publish a video comment' });
   const clientMutationId = createClientMutationId();
   const variables = {

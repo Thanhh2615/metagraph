@@ -15,8 +15,8 @@ import type {
 import { GraphExecutor } from '../../src/core/transport/graph-executor.js';
 import type { HttpTransport } from '../../src/core/transport/http-transport.js';
 import type { DomainContext } from '../../src/domains/_shared/context.js';
+import { RecoveryApi } from '../../src/api/business-ops.api.js';
 import {
-  createRecoveryDomain,
   detectRecoveryFlow,
   extractStepToken,
   runIdentityRecoveryFlow,
@@ -289,7 +289,7 @@ describe('domains/recovery/identity-flow', () => {
     }));
     const page: PageDriver = {
       goto: gotoMock,
-      evaluate: vi.fn(async () => '<html>"token":"trusted_tok"</html>'),
+      evaluate: vi.fn(async () => '<html>"token":"trusted_tok"</html>') as unknown as PageDriver['evaluate'],
       cookies: vi.fn(async () => []),
       setCookies: vi.fn(async () => undefined),
       url: vi.fn(() => 'https://web.example.invalid/checkpoint/'),
@@ -421,11 +421,11 @@ describe('domains/recovery/verification-flow', () => {
     const selfieRes = await runVerificationFlow(selfieCtx.ctx, {});
     expect(selfieRes.status).toBe('requires_manual_selfie');
 
-    const domain = createRecoveryDomain(selfieCtx.ctx);
-    expect(typeof domain.detectFlow).toBe('function');
-    expect(typeof domain.extractStepToken).toBe('function');
-    expect(typeof domain.runIdentityFlow).toBe('function');
-    expect(typeof domain.runVerificationFlow).toBe('function');
+    const api = new RecoveryApi(selfieCtx.ctx);
+    expect(typeof api.detectFlow).toBe('function');
+    expect(typeof api.extractStepToken).toBe('function');
+    expect(typeof api.startAccountUnlock).toBe('function');
+    expect(typeof api.startIdentityVerification).toBe('function');
 
     const presetsRaw: unknown = JSON.parse(
       await readFile(join(PACKAGE_ROOT, 'registry/presets/relay-flags.json'), 'utf8'),

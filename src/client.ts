@@ -15,7 +15,7 @@ import {
 } from './core/transport/contracts.js';
 import { type ExecuteOptions, type ExecutionResult, GraphExecutor } from './core/transport/graph-executor.js';
 import { HttpTransport } from './core/transport/http-transport.js';
-import { createDomains, type DomainContext, type DomainModules } from './domains/index.js';
+import type { DomainContext } from './domains/index.js';
 import { LiveDiscovery } from './registry/live-discovery.js';
 import { OperationRegistry } from './registry/operation-registry.js';
 import type { RegistryOptions } from './registry/types.js';
@@ -46,14 +46,14 @@ export interface MetaGraphOptions {
   readonly maxRetries?: number;
 }
 
-/** Public SDK client contract exposing runtime internals, backwards-compatible `domains`, and 16 top-level `*Api` modules. */
+/** Public SDK client contract exposing runtime internals, `domainContext`, and 16 top-level `*Api` modules. */
 export interface MetaGraphClient extends ApiModules {
   readonly profile: WireProfile;
   readonly registry: OperationRegistry;
   readonly session: SessionStore;
   readonly httpTransport: HttpTransport;
   readonly executor: GraphExecutor;
-  readonly domains: DomainModules;
+  readonly domainContext: DomainContext;
   execute<T = unknown>(
     operationKey: string,
     variables?: Readonly<Record<string, unknown>>,
@@ -61,14 +61,14 @@ export interface MetaGraphClient extends ApiModules {
   ): Promise<ExecutionResult<T>>;
 }
 
-/** Main OOP SDK client wiring registry, session, transport, executor, `domains`, and 16 top-level `*Api` instances. */
+/** Main OOP SDK client wiring registry, session, transport, executor, `domainContext`, and 16 top-level `*Api` instances. */
 export class MetaGraph implements MetaGraphClient {
   public readonly profile: WireProfile;
   public readonly registry: OperationRegistry;
   public readonly session: SessionStore;
   public readonly httpTransport: HttpTransport;
   public readonly executor: GraphExecutor;
-  public readonly domains: DomainModules;
+  public readonly domainContext: DomainContext;
 
   public readonly auth: AuthApi;
   public readonly account: AccountApi;
@@ -93,16 +93,16 @@ export class MetaGraph implements MetaGraphClient {
     readonly session: SessionStore;
     readonly httpTransport: HttpTransport;
     readonly executor: GraphExecutor;
-    readonly domains: DomainModules;
+    readonly domainContext: DomainContext;
   }) {
     this.profile = parts.profile;
     this.registry = parts.registry;
     this.session = parts.session;
     this.httpTransport = parts.httpTransport;
     this.executor = parts.executor;
-    this.domains = parts.domains;
+    this.domainContext = parts.domainContext;
 
-    const api = createApiModules(parts.domains);
+    const api = createApiModules(parts.domainContext);
     this.auth = api.auth;
     this.account = api.account;
     this.setting = api.setting;
@@ -211,7 +211,7 @@ function createSessionFetcher(
   };
 }
 
-/** Bootstraps a complete `MetaGraph` client with registry, session, transport, executor, `domains`, and `*Api` modules. */
+/** Bootstraps a complete `MetaGraph` client with registry, session, transport, executor, and `*Api` modules. */
 export async function createMetaGraph(options?: MetaGraphOptions): Promise<MetaGraph> {
   const profile = mergeWireProfile(options?.wireProfile);
   const logger = options?.drivers?.logger ?? NOOP_LOGGER;
@@ -278,6 +278,6 @@ export async function createMetaGraph(options?: MetaGraphOptions): Promise<MetaG
     session,
     httpTransport,
     executor,
-    domains: createDomains(domainContext),
+    domainContext,
   });
 }

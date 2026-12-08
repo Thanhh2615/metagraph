@@ -18,8 +18,9 @@ MetaGraph enforces several defensive controls out of the box:
 
 | Version | Supported |
 | --- | --- |
-| `0.2.x` | Yes |
-| `0.1.x` | Security fixes only |
+| `0.3.x` | Yes |
+| `0.2.x` | Security fixes only |
+| `0.1.x` | No |
 
 ## Reporting a Vulnerability
 

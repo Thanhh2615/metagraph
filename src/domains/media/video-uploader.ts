@@ -5,7 +5,15 @@ import { classifyHttpStatus, MetaGraphError } from '../../core/protocol/errors.j
 import { getExtensionForMime, getMimeType } from '../../core/utils/mime.js';
 import { isRecord, toFiniteNumber } from '../../core/utils/guard.js';
 import { createClientMutationId } from '../_shared/text.js';
-import { requireNonEmpty, requirePositiveId, sleepAbortable, toExecuteOptions, type DomainCallOptions, type DomainContext } from '../_shared/context.js';
+import {
+  followHttpRedirects,
+  parseHttpUrl,
+  requirePositiveId,
+  sleepAbortable,
+  toExecuteOptions,
+  type DomainCallOptions,
+  type DomainContext,
+} from '../_shared/context.js';
 import { receiveVideoUpload, startVideoUpload, transferVideoBytes } from './chunk-transfer.js';
 import { DEFAULT_MAX_MEDIA_BYTES, readSafeMediaFile } from './file-guard.js';
 import { requireMediaRuntime } from './photo-uploader.js';
@@ -16,6 +24,7 @@ import type {
   DownloadMediaOptions,
   MediaAttachment,
   ResolveRedirectOptions,
+  UploadAttachmentsRefreshOptions,
   UploadedVideo,
   UploadVideoInput,
   VideoUploadEntryPoint,
@@ -26,7 +35,6 @@ import type {
 
 const DEFAULT_PRECHECK_MAX_POLLS = 6;
 const DEFAULT_PRECHECK_POLL_MS = 2_500;
-const DEFAULT_MAX_REDIRECT_HOPS = 5;
 const DEFAULT_EXPIRY_BUFFER_MS = 5 * 60 * 1_000;
 const REJECTED_MEDIA_CONTENT_TYPE = /^(?:text\/|application\/(?:json|xml|xhtml\+xml|javascript))/i;
 const SAFE_PREFIX_CHARS = /[^a-zA-Z0-9_-]/g;
@@ -148,18 +156,6 @@ export async function uploadVideo(ctx: DomainContext, input: UploadVideoInput, c
   return { videoId, kind, mimeType: file.mimeType, size: file.size, sha256: file.sha256, ...(copyright !== undefined ? { copyright } : {}) };
 }
 
-function parseHttpUrl(rawUrl: string, fieldName: string): URL {
-  const clean = requireNonEmpty(rawUrl, fieldName);
-  let parsed: URL;
-  try { parsed = new URL(clean); } catch (cause: unknown) {
-    throw new MetaGraphError({ category: 'validation', message: `Invalid URL for ${fieldName}`, cause });
-  }
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    throw new MetaGraphError({ category: 'validation', message: `Unsupported URL protocol '${parsed.protocol}'` });
-  }
-  return parsed;
-}
-
 function toBufferBody(body: unknown): Buffer {
   if (Buffer.isBuffer(body)) return body;
   if (body instanceof ArrayBuffer) return Buffer.from(body);
@@ -187,14 +183,23 @@ async function writeAtomicDownload(targetDir: string, fileName: string, buffer: 
   }
 }
 
-/** Downloads media bytes from an HTTP(S) URL safely with MIME checks and atomic disk persistence. */
-export async function downloadMediaFromUrl(ctx: DomainContext, url: string, options: DownloadMediaOptions): Promise<DownloadedMedia> {
+async function downloadMediaOnce(
+  ctx: DomainContext,
+  url: string,
+  options: DownloadMediaOptions,
+): Promise<DownloadedMedia> {
   const parsedUrl = parseHttpUrl(url, 'url');
   const runtime = requireMediaRuntime(ctx);
   const maxBytes = normalizeNonNegativeInt(options.maxBytes, DEFAULT_MAX_MEDIA_BYTES, 1);
   const res = await runtime.http.requestRaw({
-    method: 'GET', url: parsedUrl.href, responseType: 'arraybuffer', retryTransient: true,
-    headers: { 'User-Agent': runtime.profile.headers.userAgent, Accept: 'image/avif,image/webp,image/apng,image/*,video/*,*/*;q=0.8' },
+    method: 'GET',
+    url: parsedUrl.href,
+    responseType: 'arraybuffer',
+    retryTransient: true,
+    headers: {
+      'User-Agent': runtime.profile.headers.userAgent,
+      Accept: 'image/avif,image/webp,image/apng,image/*,video/*,*/*;q=0.8',
+    },
     ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
     ...(options.signal !== undefined ? { signal: options.signal } : {}),
   });
@@ -211,49 +216,101 @@ export async function downloadMediaFromUrl(ctx: DomainContext, url: string, opti
   const fileName = `${safePrefix.length > 0 ? `${safePrefix}-` : ''}${randomUUID()}.${resolveDownloadExtension(parsedUrl, rawCt)}`;
   const finalPath = await writeAtomicDownload(options.targetDir, fileName, buffer);
   return {
-    path: finalPath, mimeType: rawCt.length > 0 ? rawCt : getMimeType(finalPath),
-    size: buffer.byteLength, sha256: createHash('sha256').update(buffer).digest('hex'), finalUrl: res.finalUrl ?? parsedUrl.href,
+    path: finalPath,
+    mimeType: rawCt.length > 0 ? rawCt : getMimeType(finalPath),
+    size: buffer.byteLength,
+    sha256: createHash('sha256').update(buffer).digest('hex'),
+    finalUrl: res.finalUrl ?? parsedUrl.href,
   };
 }
 
-async function stepRedirectHop(http: ReturnType<typeof requireMediaRuntime>['http'], current: string, options?: ResolveRedirectOptions): Promise<string | undefined> {
-  const res = await http.requestRaw({
-    method: 'HEAD', url: current, maxRedirects: 0,
-    ...(options?.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
-    ...(options?.signal !== undefined ? { signal: options.signal } : {}),
-  });
-  const locationRaw = res.headers?.['location'];
-  const location = Array.isArray(locationRaw) ? locationRaw[0] : locationRaw;
-  if (res.status < 300 || res.status >= 400 || typeof location !== 'string' || location.trim().length === 0) return undefined;
-  const next = new URL(location, current);
-  return (next.protocol === 'http:' || next.protocol === 'https:') && next.href !== current ? next.href : undefined;
-}
-
-async function followRedirectHeadChain(http: ReturnType<typeof requireMediaRuntime>['http'], startUrl: string, maxHops: number, options?: ResolveRedirectOptions): Promise<string> {
-  let current = startUrl;
-  for (let hop = 0; hop < maxHops; hop += 1) {
-    const next = await stepRedirectHop(http, current, options);
-    if (next === undefined) break;
-    current = next;
+/** Downloads media bytes safely with MIME checks, atomic persistence, and optional retry-once URL refresh. */
+export async function downloadMediaFromUrl(
+  ctx: DomainContext,
+  url: string,
+  options: DownloadMediaOptions,
+): Promise<DownloadedMedia> {
+  let refreshedOnce = false;
+  if (options.refreshUrl !== undefined && isMediaUrlExpired(url)) {
+    refreshedOnce = true;
+    const refreshed = (await options.refreshUrl())?.trim();
+    if (refreshed !== undefined && refreshed.length > 0) {
+      return downloadMediaOnce(ctx, refreshed, options);
+    }
   }
-  return current;
-}
-
-/** Resolves redirect chains safely using `HEAD` with `maxRedirects: 0`, falling back once to `GET`. */
-export async function resolveRedirectUrl(ctx: DomainContext, url: string, options?: ResolveRedirectOptions): Promise<string> {
-  const startUrl = parseHttpUrl(url, 'url').href;
-  const runtime = requireMediaRuntime(ctx);
-  const maxHops = normalizeNonNegativeInt(options?.maxHops, DEFAULT_MAX_REDIRECT_HOPS, 1);
   try {
-    return await followRedirectHeadChain(runtime.http, startUrl, maxHops, options);
-  } catch {
-    const fallback = await runtime.http.requestRaw({
-      method: 'GET', url: startUrl, maxRedirects: maxHops,
-      ...(options?.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
-      ...(options?.signal !== undefined ? { signal: options.signal } : {}),
-    });
-    return fallback.finalUrl ?? startUrl;
+    return await downloadMediaOnce(ctx, url, options);
+  } catch (error: unknown) {
+    if (
+      refreshedOnce ||
+      options.refreshUrl === undefined ||
+      (error instanceof MetaGraphError && error.category === 'aborted')
+    ) {
+      throw error;
+    }
+    const refreshed = (await options.refreshUrl())?.trim();
+    if (refreshed === undefined || refreshed.length === 0 || refreshed === url.trim()) {
+      throw error;
+    }
+    return downloadMediaOnce(ctx, refreshed, options);
   }
+}
+
+/**
+ * Runs an attachment upload attempt and, when all inputs are expired or the initial attempt
+ * returns an empty result, refreshes candidate URLs once via `refreshUrls` and retries.
+ */
+export async function uploadAttachmentsWithRefresh<T>(
+  urls: readonly string[],
+  uploadAttempt: (candidateUrls: readonly string[]) => Promise<T>,
+  options?: UploadAttachmentsRefreshOptions<T>,
+): Promise<T> {
+  const cleanUrls = urls.map((u) => u.trim()).filter((u) => u.length > 0);
+  const refresh = options?.refreshUrls;
+  const nowMs = options?.nowMs ?? Date.now();
+  const bufferMs = options?.expiryBufferMs ?? DEFAULT_EXPIRY_BUFFER_MS;
+  const isEmpty = options?.isEmpty ?? ((value: T) => Array.isArray(value) && value.length === 0);
+
+  let refreshedOnce = false;
+  const allExpired = cleanUrls.length > 0 && cleanUrls.every((u) => isMediaUrlExpired(u, nowMs, bufferMs));
+  if (refresh !== undefined && allExpired) {
+    refreshedOnce = true;
+    const fresh = (await refresh()).map((u) => u.trim()).filter((u) => u.length > 0);
+    if (fresh.length > 0) return uploadAttempt(fresh);
+  }
+
+  let initialResult: T;
+  let initialError: unknown;
+  try {
+    initialResult = await uploadAttempt(cleanUrls);
+    if (!isEmpty(initialResult) || refresh === undefined || refreshedOnce) return initialResult;
+  } catch (error: unknown) {
+    if (
+      refreshedOnce ||
+      refresh === undefined ||
+      (error instanceof MetaGraphError && error.category === 'aborted')
+    ) {
+      throw error;
+    }
+    initialError = error;
+    initialResult = undefined as T;
+  }
+
+  const fresh = (await refresh()).map((u) => u.trim()).filter((u) => u.length > 0);
+  if (fresh.length === 0) {
+    if (initialError !== undefined) throw initialError;
+    return initialResult;
+  }
+  return uploadAttempt(fresh);
+}
+
+/** Resolves redirect chains safely using `HEAD` with transient retries, falling back once to `GET`. */
+export function resolveRedirectUrl(
+  ctx: DomainContext,
+  url: string,
+  options?: ResolveRedirectOptions,
+): Promise<string> {
+  return followHttpRedirects(ctx, url, { ...options, fallbackToGet: true });
 }
 
 /** Checks whether a signed media URL carrying an `oe` hex epoch parameter is expired or nearing expiry. */

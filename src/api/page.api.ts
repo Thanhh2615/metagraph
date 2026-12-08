@@ -1,5 +1,6 @@
-import type { DomainCallOptions } from '../domains/_shared/context.js';
+import type { DomainCallOptions, DomainContext } from '../domains/_shared/context.js';
 import type { PaginateCursorResult } from '../domains/_shared/pagination.js';
+import * as pagesFn from '../domains/pages/index.js';
 import type {
   ChangePageNameInput,
   ChangePageNameResult,
@@ -22,7 +23,6 @@ import type {
   PageCustomCtaInput,
   PageMutationResult,
   PagePhoneInput,
-  PagesDomain,
   PageSettingInput,
   PageSummary,
   PageVideoItem,
@@ -32,117 +32,117 @@ import type {
   SwitchToPageOptions,
 } from '../domains/pages/index.js';
 
-/** Familiar page discovery, settings, roles, and engagement API wrapper over `PagesDomain`. */
+/** Page discovery, settings, roles, and engagement API bound directly to `DomainContext`. */
 export class PageApi {
-  readonly #pages: PagesDomain;
-  public constructor(pages: PagesDomain) { this.#pages = pages; }
+  readonly #ctx: DomainContext;
+  public constructor(ctx: DomainContext) { this.#ctx = ctx; }
 
   public scanManagedPages(callOpts?: DomainCallOptions): Promise<PageSummary[]> {
-    return this.#pages.listManaged(callOpts);
+    return pagesFn.listManagedPages(this.#ctx, callOpts);
   }
   public scanSwitcherPages(input?: PageCursorInput, callOpts?: DomainCallOptions): Promise<PaginateCursorResult<PageSummary>> {
-    return this.#pages.listSwitcher(input, callOpts);
+    return pagesFn.listSwitcherPages(this.#ctx, input, callOpts);
   }
   public scanPagesByKeyword(keyword: string, input?: PageCursorInput, callOpts?: DomainCallOptions): Promise<PaginateCursorResult<PageSummary>> {
-    return this.#pages.search(keyword, input, callOpts);
+    return pagesFn.searchPages(this.#ctx, keyword, input, callOpts);
   }
   public scanPageVideos(pageId: string, input?: PageCursorInput, callOpts?: DomainCallOptions): Promise<PaginateCursorResult<PageVideoItem>> {
-    return this.#pages.listVideos(pageId, input, callOpts);
+    return pagesFn.listPageVideos(this.#ctx, pageId, input, callOpts);
   }
   public scanPageAds(filter?: PageAdSearchFilter, input?: PageCursorInput, callOpts?: DomainCallOptions): Promise<PaginateCursorResult<PageAdItem>> {
-    return this.#pages.searchAds(filter, input, callOpts);
+    return pagesFn.searchPageAds(this.#ctx, filter, input, callOpts);
   }
   public scanDeactivatedPages(callOpts?: DomainCallOptions): Promise<PageSummary[]> {
-    return this.#pages.listDeactivated(callOpts);
+    return pagesFn.listDeactivatedPages(this.#ctx, callOpts);
   }
   public searchCategories(query: string, callOpts?: DomainCallOptions): Promise<PageCategoryItem[]> {
-    return this.#pages.searchCategories(query, callOpts);
+    return pagesFn.searchPageCategories(this.#ctx, query, callOpts);
   }
   public getBasicPageInfo(pageId: string, callOpts?: DomainCallOptions): Promise<PageBasicInfo> {
-    return this.#pages.getBasicInfo(pageId, callOpts);
+    return pagesFn.getPageBasicInfo(this.#ctx, pageId, callOpts);
   }
   public scanPageAbout(pageId: string, options?: PageAboutOptions, callOpts?: DomainCallOptions): Promise<unknown> {
-    return this.#pages.getAbout(pageId, options, callOpts);
+    return pagesFn.getPageAbout(this.#ctx, pageId, options, callOpts);
   }
   public scanPageIntro(pageId: string, callOpts?: DomainCallOptions): Promise<unknown> {
-    return this.#pages.getTimelineIntro(pageId, callOpts);
+    return pagesFn.getPageTimelineIntro(this.#ctx, pageId, callOpts);
   }
   public getPageTransparency(delegatePageId: string, callOpts?: DomainCallOptions): Promise<unknown> {
-    return this.#pages.getTransparency(delegatePageId, callOpts);
+    return pagesFn.getPageTransparency(this.#ctx, delegatePageId, callOpts);
   }
   public getBusinessInsight(delegatePageId: string, event: string, tofuMetric: string, options?: PageBusinessInsightOptions, callOpts?: DomainCallOptions): Promise<unknown> {
-    return this.#pages.getBusinessInsight(delegatePageId, event, tofuMetric, options, callOpts);
+    return pagesFn.getPageBusinessInsight(this.#ctx, delegatePageId, event, tofuMetric, options, callOpts);
   }
   public getDashboardInsights(pageId?: string, callOpts?: DomainCallOptions): Promise<unknown> {
-    return this.#pages.getDashboardInsights(pageId, callOpts);
+    return pagesFn.getPageDashboardInsights(this.#ctx, pageId, callOpts);
   }
   public createPage(input: CreatePageInput, callOpts?: DomainCallOptions): Promise<CreatePageResult> {
-    return this.#pages.create(input, callOpts);
+    return pagesFn.createPage(this.#ctx, input, callOpts);
   }
   public deletePage(input: DeletePageInput, callOpts?: DomainCallOptions): Promise<PageMutationResult> {
-    return this.#pages.delete(input, callOpts);
+    return pagesFn.deletePage(this.#ctx, input, callOpts);
   }
   public reactivatePage(pageId: string, callOpts?: DomainCallOptions): Promise<PageMutationResult> {
-    return this.#pages.reactivate(pageId, callOpts);
+    return pagesFn.reactivatePage(this.#ctx, pageId, callOpts);
   }
   public changePageName(input: ChangePageNameInput, callOpts?: DomainCallOptions): Promise<ChangePageNameResult> {
-    return this.#pages.changeName(input, callOpts);
+    return pagesFn.changePageName(this.#ctx, input, callOpts);
   }
   public changePageCategory(pageId: string, categoryIds: readonly string[], callOpts?: DomainCallOptions): Promise<PageMutationResult> {
-    return this.#pages.updateCategory(pageId, categoryIds, callOpts);
+    return pagesFn.updatePageCategory(this.#ctx, pageId, categoryIds, callOpts);
   }
   public changePageAddress(input: PageAddressInput, callOpts?: DomainCallOptions): Promise<PageMutationResult> {
-    return this.#pages.updateAddress(input, callOpts);
+    return pagesFn.updatePageAddress(this.#ctx, input, callOpts);
   }
   public changePagePhone(input: PagePhoneInput, callOpts?: DomainCallOptions): Promise<PageMutationResult> {
-    return this.#pages.updatePhone(input, callOpts);
+    return pagesFn.updatePagePhone(this.#ctx, input, callOpts);
   }
   public changePageEmail(pageId: string, email: string, callOpts?: DomainCallOptions): Promise<PageMutationResult> {
-    return this.#pages.updateEmail(pageId, email, callOpts);
+    return pagesFn.updatePageEmail(this.#ctx, pageId, email, callOpts);
   }
   public setRestrictedCountries(input: PageCountryRestrictionInput, callOpts?: DomainCallOptions): Promise<PageMutationResult> {
-    return this.#pages.updateCountryRestrictions(input, callOpts);
+    return pagesFn.updatePageCountryRestrictions(this.#ctx, input, callOpts);
   }
   public setCustomCta(input: PageCustomCtaInput, callOpts?: DomainCallOptions): Promise<PageMutationResult> {
-    return this.#pages.setCustomCta(input, callOpts);
+    return pagesFn.setPageCustomCta(this.#ctx, input, callOpts);
   }
   public updatePageSetting(input: PageSettingInput, callOpts?: DomainCallOptions): Promise<PageMutationResult> {
-    return this.#pages.updateSetting(input, callOpts);
+    return pagesFn.updatePageSetting(this.#ctx, input, callOpts);
   }
   public removeCoverPhoto(pageId: string, callOpts?: DomainCallOptions): Promise<PageMutationResult> {
-    return this.#pages.removeCoverPhoto(pageId, callOpts);
+    return pagesFn.removePageCoverPhoto(this.#ctx, pageId, callOpts);
   }
   public deletePhoto(pageId: string, photoId: string, options?: { readonly isProfilePic?: boolean; readonly isCoverPhoto?: boolean }, callOpts?: DomainCallOptions): Promise<PageMutationResult> {
-    return this.#pages.deletePhoto(pageId, photoId, options, callOpts);
+    return pagesFn.deletePagePhoto(this.#ctx, pageId, photoId, options, callOpts);
   }
   public likePage(delegatePageId: string, callOpts?: DomainCallOptions): Promise<PageMutationResult> {
-    return this.#pages.like(delegatePageId, callOpts);
+    return pagesFn.likePage(this.#ctx, delegatePageId, callOpts);
   }
   public followPage(pageId: string, callOpts?: DomainCallOptions): Promise<PageMutationResult> {
-    return this.#pages.follow(pageId, callOpts);
+    return pagesFn.followPage(this.#ctx, pageId, callOpts);
   }
   public inviteFriendsToLikePage(pageId: string, inviteeIds: readonly string[], callOpts?: DomainCallOptions): Promise<PageMutationResult> {
-    return this.#pages.inviteFriendsToLike(pageId, inviteeIds, callOpts);
+    return pagesFn.inviteFriendsToLikePage(this.#ctx, pageId, inviteeIds, callOpts);
   }
   public invitePostLikersToLikePage(pageId: string, postId: string, reactorId: string, callOpts?: DomainCallOptions): Promise<PageMutationResult> {
-    return this.#pages.invitePostLikersToLike(pageId, postId, reactorId, callOpts);
+    return pagesFn.invitePostLikersToLikePage(this.#ctx, pageId, postId, reactorId, callOpts);
   }
   public switchToPage(options: SwitchToPageOptions): Promise<SwitchActorResult> {
-    return this.#pages.switchTo(options);
+    return pagesFn.switchToPage(this.#ctx, options);
   }
   public getAdminPermissions(pageId?: string, callOpts?: DomainCallOptions): Promise<PageAdminEntry[]> {
-    return this.#pages.getAdminPermissions(pageId, callOpts);
+    return pagesFn.getAdminPermissions(this.#ctx, pageId, callOpts);
   }
   public listAdminInvites(userId?: string, callOpts?: DomainCallOptions): Promise<PageAdminInviteEntry[]> {
-    return this.#pages.listAdminInvites(userId, callOpts);
+    return pagesFn.listAdminInvites(this.#ctx, userId, callOpts);
   }
   public inviteAdminPage(input: InvitePageAdminInput, callOpts?: DomainCallOptions): Promise<PageAdminInviteResult> {
-    return this.#pages.inviteAdmin(input, callOpts);
+    return pagesFn.inviteAdmin(this.#ctx, input, callOpts);
   }
   public respondAdminInvite(input: RespondPageAdminInviteInput, callOpts?: DomainCallOptions): Promise<PageMutationResult> {
-    return this.#pages.respondAdminInvite(input, callOpts);
+    return pagesFn.respondAdminInvite(this.#ctx, input, callOpts);
   }
   public removeAdminPage(input: RemovePageAdminInput, callOpts?: DomainCallOptions): Promise<PageMutationResult> {
-    return this.#pages.removeAdmin(input, callOpts);
+    return pagesFn.removeAdmin(this.#ctx, input, callOpts);
   }
 }

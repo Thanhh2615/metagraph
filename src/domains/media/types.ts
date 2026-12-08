@@ -42,6 +42,8 @@ export interface UploadPhotoInput {
   readonly maxBytes?: number;
   readonly timeoutMs?: number;
   readonly signal?: AbortSignal;
+  /** When `true` and `ctx.page` is present, attempts browser XHR upload first and falls back to HTTP multipart. */
+  readonly useBrowserUpload?: boolean;
 }
 
 /** Normalized result returned after uploading a photo. */
@@ -176,6 +178,16 @@ export interface DownloadMediaOptions {
   readonly maxBytes?: number;
   readonly timeoutMs?: number;
   readonly signal?: AbortSignal;
+  /** Optional retry-once callback invoked when the media URL is expired or download fails. */
+  readonly refreshUrl?: () => Promise<string | undefined>;
+}
+
+/** Options for `uploadAttachmentsWithRefresh`. */
+export interface UploadAttachmentsRefreshOptions<T> {
+  readonly refreshUrls?: () => Promise<readonly string[]>;
+  readonly nowMs?: number;
+  readonly expiryBufferMs?: number;
+  readonly isEmpty?: (result: T) => boolean;
 }
 
 /** Result returned by `downloadMediaFromUrl`. */

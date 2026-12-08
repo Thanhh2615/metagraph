@@ -1,7 +1,13 @@
-import type { DomainCallOptions } from '../domains/_shared/context.js';
-import { formatCommentMessage, type FormattedCommentMessage, type MentionNameResolver, spinText, type SpinTextOptions } from '../domains/_shared/text.js';
+import type { DomainCallOptions, DomainContext } from '../domains/_shared/context.js';
+import {
+  formatCommentMessage,
+  type FormattedCommentMessage,
+  type MentionNameResolver,
+  spinText,
+  type SpinTextOptions,
+} from '../domains/_shared/text.js';
+import * as accountFn from '../domains/account/index.js';
 import type {
-  AccountDomain,
   BulkRouteTokenOptions,
   ProfileCollectionKind,
   ProfileRouteType,
@@ -10,32 +16,33 @@ import type {
   SwitchActorOptions,
   SwitchActorResult,
 } from '../domains/account/index.js';
-import type {
-  AcceptBusinessInvitationInput,
-  AccountQualitySummary,
-  AddBackupUserInput,
-  AddPagesToAssetGroupInput,
-  AssignPageToAgencyInput,
-  AssignUserToAssetInput,
-  BusinessAccountSummary,
-  BusinessAssetCallOptions,
-  BusinessAssetPage,
-  BusinessDomain,
+import * as businessFn from '../domains/business/index.js';
+import {
   BusinessGraphClient,
-  BusinessMutationResult,
-  BusinessOverviewResult,
-  BusinessTokenEntry,
-  BusinessTokenRequest,
-  BusinessTokenScope,
   BusinessTokenStore,
-  ClaimPageInput,
-  CreateAssetGroupInput,
-  CreateBusinessInput,
-  RemovePageFromBusinessInput,
-  UserPagePermissionEntry,
+  type AcceptBusinessInvitationInput,
+  type AccountQualitySummary,
+  type AddBackupUserInput,
+  type AddPagesToAssetGroupInput,
+  type AssignPageToAgencyInput,
+  type AssignUserToAssetInput,
+  type BusinessAccountSummary,
+  type BusinessAssetCallOptions,
+  type BusinessAssetPage,
+  type BusinessMutationResult,
+  type BusinessOverviewResult,
+  type BusinessTokenEntry,
+  type BusinessTokenRequest,
+  type BusinessTokenScope,
+  type BusinessTokenStoreOptions,
+  type ClaimPageInput,
+  type CreateAssetGroupInput,
+  type CreateBusinessInput,
+  type RemovePageFromBusinessInput,
+  type UserPagePermissionEntry,
 } from '../domains/business/index.js';
-import type { LivestreamDomain } from '../domains/index.js';
-import type { InteractionsDomain } from '../domains/interactions/index.js';
+import * as interactionsFn from '../domains/interactions/index.js';
+import * as livestreamFn from '../domains/livestream/index.js';
 import type {
   AttachFeaturedLinkInput,
   AttachFeaturedLinkResult,
@@ -53,213 +60,230 @@ import type {
   StartRtmpStreamInput,
   ViewHeartbeatResult,
 } from '../domains/livestream/index.js';
-import type { DownloadedMedia, DownloadMediaOptions, MediaDomain } from '../domains/media/index.js';
+import * as mediaFn from '../domains/media/index.js';
+import type { DownloadedMedia, DownloadMediaOptions } from '../domains/media/index.js';
+import * as recoveryFn from '../domains/recovery/index.js';
 import type {
   IdentityFlowResult,
   RecoveryDetectionResult,
-  RecoveryDomain,
   RecoveryRule,
   RunIdentityFlowInput,
   RunVerificationFlowInput,
   VerificationFlowResult,
 } from '../domains/recovery/index.js';
 
-/** Familiar business portfolio, token, and quality inspection API wrapper over `BusinessDomain`. */
+/** Business portfolio, token, and quality inspection API sharing one `BusinessTokenStore` and `BusinessGraphClient`. */
 export class BusinessApi {
-  readonly #business: BusinessDomain;
-  public constructor(business: BusinessDomain) { this.#business = business; }
+  readonly #ctx: DomainContext;
+  readonly #tokenStore: BusinessTokenStore;
+  readonly #graph: BusinessGraphClient;
+
+  public constructor(ctx: DomainContext, tokenStoreOptions?: BusinessTokenStoreOptions) {
+    this.#ctx = ctx;
+    this.#tokenStore = new BusinessTokenStore(ctx, tokenStoreOptions);
+    this.#graph = new BusinessGraphClient(ctx, this.#tokenStore);
+  }
+
+  #withSharedDeps(opts?: BusinessAssetCallOptions): BusinessAssetCallOptions {
+    return {
+      ...opts,
+      tokenStore: opts?.tokenStore ?? this.#tokenStore,
+      graph: opts?.graph ?? this.#graph,
+    };
+  }
 
   public get tokenStore(): BusinessTokenStore {
-    return this.#business.tokenStore;
+    return this.#tokenStore;
   }
   public get graph(): BusinessGraphClient {
-    return this.#business.graph;
+    return this.#graph;
   }
   public getToken(request?: BusinessTokenRequest): Promise<BusinessTokenEntry> {
-    return this.#business.getToken(request);
+    return this.#tokenStore.getToken(request);
   }
   public invalidateToken(scope?: BusinessTokenScope, businessId?: string): void {
-    this.#business.invalidateToken(scope, businessId);
+    this.#tokenStore.invalidate(scope, businessId);
   }
   public summarizeQuality(payload: unknown, nowMs?: number, businessId?: string): AccountQualitySummary {
-    return this.#business.summarizeQuality(payload, nowMs, businessId);
+    return businessFn.summarizeAccountQuality(payload, nowMs, businessId);
   }
   public getBusinesses(opts?: BusinessAssetCallOptions): Promise<BusinessAccountSummary[]> {
-    return this.#business.listBusinesses(opts);
+    return businessFn.listBusinesses(this.#ctx, this.#withSharedDeps(opts));
   }
   public getBusinessDetail(businessId: string, opts?: BusinessAssetCallOptions): Promise<BusinessAccountSummary> {
-    return this.#business.getDetail(businessId, opts);
+    return businessFn.getBusinessDetail(this.#ctx, businessId, this.#withSharedDeps(opts));
   }
   public getBusinessInfo(businessId: string, opts?: BusinessAssetCallOptions): Promise<BusinessAccountSummary> {
-    return this.#business.getInfo(businessId, opts);
+    return businessFn.getBusinessInfo(this.#ctx, businessId, this.#withSharedDeps(opts));
   }
   public getAccountQuality(businessId: string, nowMs?: number, opts?: BusinessAssetCallOptions): Promise<AccountQualitySummary> {
-    return this.#business.getAccountQuality(businessId, nowMs, opts);
+    return businessFn.getAccountQuality(this.#ctx, businessId, nowMs, this.#withSharedDeps(opts));
   }
   public loadBusinessOverview(businessId: string, nowMs?: number, opts?: BusinessAssetCallOptions): Promise<BusinessOverviewResult> {
-    return this.#business.loadOverview(businessId, nowMs, opts);
+    return businessFn.loadOverview(this.#ctx, businessId, nowMs, this.#withSharedDeps(opts));
   }
   public getUserPagePermissions(opts?: BusinessAssetCallOptions): Promise<UserPagePermissionEntry[]> {
-    return this.#business.listUserPagePermissions(opts);
+    return businessFn.listUserPagePermissions(this.#ctx, this.#withSharedDeps(opts));
   }
   public getOwnedPages(businessId: string, opts?: BusinessAssetCallOptions): Promise<BusinessAssetPage[]> {
-    return this.#business.listOwnedPages(businessId, opts);
+    return businessFn.listOwnedPages(this.#ctx, businessId, this.#withSharedDeps(opts));
   }
   public getDisabledPages(businessId: string, opts?: BusinessAssetCallOptions): Promise<BusinessAssetPage[]> {
-    return this.#business.listDisabledPages(businessId, opts);
+    return businessFn.listDisabledPages(this.#ctx, businessId, this.#withSharedDeps(opts));
   }
   public addPageToBusiness(input: ClaimPageInput, opts?: BusinessAssetCallOptions): Promise<BusinessMutationResult> {
-    return this.#business.claimPage(input, opts);
+    return businessFn.claimPage(this.#ctx, input, this.#withSharedDeps(opts));
   }
-  public addPagesToBusiness(businessId: string, pageIds: readonly string[], options?: Omit<ClaimPageInput, 'businessId' | 'pageId'>, opts?: BusinessAssetCallOptions): Promise<BusinessMutationResult[]> {
-    return this.#business.claimPages(businessId, pageIds, options, opts);
+  public addPagesToBusiness(
+    businessId: string,
+    pageIds: readonly string[],
+    options?: Omit<ClaimPageInput, 'businessId' | 'pageId'>,
+    opts?: BusinessAssetCallOptions,
+  ): Promise<BusinessMutationResult[]> {
+    return businessFn.claimPages(this.#ctx, businessId, pageIds, options, this.#withSharedDeps(opts));
   }
   public removePageFromBusiness(input: RemovePageFromBusinessInput, opts?: BusinessAssetCallOptions): Promise<BusinessMutationResult> {
-    return this.#business.removePage(input, opts);
+    return businessFn.removePage(this.#ctx, input, this.#withSharedDeps(opts));
   }
   public removePagesFromBusiness(businessId: string, pageIds: readonly string[], opts?: BusinessAssetCallOptions): Promise<BusinessMutationResult[]> {
-    return this.#business.removePages(businessId, pageIds, opts);
+    return businessFn.removePages(this.#ctx, businessId, pageIds, this.#withSharedDeps(opts));
   }
   public addPageToAgency(input: AssignPageToAgencyInput, opts?: BusinessAssetCallOptions): Promise<BusinessMutationResult> {
-    return this.#business.assignPageToAgency(input, opts);
+    return businessFn.assignPageToAgency(this.#ctx, input, this.#withSharedDeps(opts));
   }
   public createAssetGroup(input: CreateAssetGroupInput, opts?: BusinessAssetCallOptions): Promise<BusinessMutationResult> {
-    return this.#business.createAssetGroup(input, opts);
+    return businessFn.createAssetGroup(this.#ctx, input, this.#withSharedDeps(opts));
   }
   public addPagesToAssetGroup(input: AddPagesToAssetGroupInput, opts?: BusinessAssetCallOptions): Promise<BusinessMutationResult> {
-    return this.#business.addPagesToAssetGroup(input, opts);
+    return businessFn.addPagesToAssetGroup(this.#ctx, input, this.#withSharedDeps(opts));
   }
   public createAssetGroupWithPages(input: CreateAssetGroupInput, opts?: BusinessAssetCallOptions): Promise<BusinessMutationResult> {
-    return this.#business.createAssetGroupWithPages(input, opts);
+    return businessFn.createAssetGroupWithPages(this.#ctx, input, this.#withSharedDeps(opts));
   }
   public addPageAdmin(input: AssignUserToAssetInput, opts?: BusinessAssetCallOptions): Promise<BusinessMutationResult> {
-    return this.#business.assignUserToAsset(input, opts);
+    return businessFn.assignUserToAsset(this.#ctx, input, this.#withSharedDeps(opts));
   }
   public activatePage(profileId: string, opts?: BusinessAssetCallOptions): Promise<BusinessMutationResult> {
-    return this.#business.reactivateProfile(profileId, opts);
+    return businessFn.reactivateProfile(this.#ctx, profileId, this.#withSharedDeps(opts));
   }
   public renameBusiness(businessId: string, newName: string, opts?: BusinessAssetCallOptions): Promise<BusinessMutationResult> {
-    return this.#business.renameBusiness(businessId, newName, opts);
+    return businessFn.renameBusiness(this.#ctx, businessId, newName, this.#withSharedDeps(opts));
   }
   public addBackupAdmin(input: AddBackupUserInput, opts?: BusinessAssetCallOptions): Promise<BusinessMutationResult> {
-    return this.#business.addBackupUser(input, opts);
+    return businessFn.addBackupUser(this.#ctx, input, this.#withSharedDeps(opts));
   }
   public createBusiness(input: CreateBusinessInput, opts?: BusinessAssetCallOptions): Promise<BusinessMutationResult> {
-    return this.#business.createBusinessAccount(input, opts);
+    return businessFn.createBusinessAccount(this.#ctx, input, this.#withSharedDeps(opts));
   }
   public acceptBusinessInvitation(input: AcceptBusinessInvitationInput, opts?: BusinessAssetCallOptions): Promise<BusinessMutationResult> {
-    return this.#business.acceptInvitation(input, opts);
+    return businessFn.acceptInvitation(this.#ctx, input, this.#withSharedDeps(opts));
   }
 }
 
-/** Familiar checkpoint recovery and identity verification API wrapper over `RecoveryDomain`. */
+/** Checkpoint recovery and identity verification API bound directly to `DomainContext`. */
 export class RecoveryApi {
-  readonly #recovery: RecoveryDomain;
-  public constructor(recovery: RecoveryDomain) { this.#recovery = recovery; }
+  readonly #ctx: DomainContext;
+  public constructor(ctx: DomainContext) { this.#ctx = ctx; }
 
   public detectFlow(url: string, html?: string, customRules?: readonly RecoveryRule[]): RecoveryDetectionResult {
-    return this.#recovery.detectFlow(url, html, customRules);
+    return recoveryFn.detectRecoveryFlow(url, html, customRules);
   }
   public extractStepToken(htmlOrPayload: string): string | undefined {
-    return this.#recovery.extractStepToken(htmlOrPayload);
+    return recoveryFn.extractStepToken(htmlOrPayload);
   }
   public startAccountUnlock(input: RunIdentityFlowInput, options?: DomainCallOptions): Promise<IdentityFlowResult> {
-    return this.#recovery.runIdentityFlow(input, options);
+    return recoveryFn.runIdentityRecoveryFlow(this.#ctx, input, options);
   }
   public startIdentityVerification(input: RunVerificationFlowInput, options?: DomainCallOptions): Promise<VerificationFlowResult> {
-    return this.#recovery.runVerificationFlow(input, options);
+    return recoveryFn.runVerificationFlow(this.#ctx, input, options);
   }
 }
 
-/** Familiar broadcast lifecycle and RTMP streaming API wrapper over `LivestreamDomain`. */
+/** Broadcast lifecycle and RTMP streaming API bound directly to `DomainContext`. */
 export class LivestreamApi {
-  readonly #livestream: LivestreamDomain;
-  public constructor(livestream: LivestreamDomain) { this.#livestream = livestream; }
+  readonly #ctx: DomainContext;
+  public constructor(ctx: DomainContext) { this.#ctx = ctx; }
 
   public createLivestream(input?: CreateBroadcastInput, opts?: DomainCallOptions): Promise<BroadcastCreated> {
-    return this.#livestream.create(input, opts);
+    return livestreamFn.createBroadcast(this.#ctx, input, opts);
   }
   public readyLivestream(input: ReadyBroadcastInput, opts?: DomainCallOptions): Promise<BroadcastStatusResult> {
-    return this.#livestream.ready(input, opts);
+    return livestreamFn.readyBroadcast(this.#ctx, input, opts);
   }
   public checkLiveStatus(videoId: string, opts?: DomainCallOptions): Promise<BroadcastStatusResult> {
-    return this.#livestream.status(videoId, opts);
+    return livestreamFn.getBroadcastStatus(this.#ctx, videoId, opts);
   }
   public editTitle(input: EditBroadcastTitleInput, opts?: DomainCallOptions): Promise<unknown> {
-    return this.#livestream.editTitle(input, opts);
+    return livestreamFn.editBroadcastTitle(this.#ctx, input, opts);
   }
   public editMetadata(input: EditBroadcastMetadataInput, opts?: DomainCallOptions): Promise<unknown> {
-    return this.#livestream.editMetadata(input, opts);
+    return livestreamFn.editBroadcastMetadata(this.#ctx, input, opts);
   }
   public attachFeaturedLink(input: AttachFeaturedLinkInput, opts?: DomainCallOptions): Promise<AttachFeaturedLinkResult> {
-    return this.#livestream.attachFeaturedLink(input, opts);
+    return livestreamFn.attachFeaturedLink(this.#ctx, input, opts);
   }
   public endLivestream(input: EndBroadcastInput, opts?: DomainCallOptions): Promise<BroadcastStatusResult> {
-    return this.#livestream.end(input, opts);
+    return livestreamFn.endBroadcast(this.#ctx, input, opts);
   }
   public increaseLiveViews(input: SendViewHeartbeatInput, opts?: DomainCallOptions): Promise<ViewHeartbeatResult> {
-    return this.#livestream.sendViewHeartbeat(input, opts);
+    return livestreamFn.sendViewHeartbeat(this.#ctx, input, opts);
   }
   public startRtmpStream(input: StartRtmpStreamInput): Promise<RtmpStreamHandle> {
-    return this.#livestream.startRtmpStream(input);
+    return livestreamFn.startRtmpStream(input);
   }
   public stopRtmpStream(handle: RtmpStreamHandle, graceMs?: number): Promise<void> {
-    return this.#livestream.stopStream(handle, graceMs);
+    return livestreamFn.stopStream(handle, graceMs);
   }
   public startLivestream(input: BroadcastSessionInput, opts?: DomainCallOptions): Promise<BroadcastSessionResult> {
-    return this.#livestream.startBroadcastSession(input, opts);
+    return livestreamFn.startBroadcastSession(this.#ctx, input, opts);
   }
 }
 
-/** Familiar cross-domain utility wrapper exposing routing, URL resolution, download, and text helpers. */
+/** Cross-domain utility API exposing routing, URL resolution, download, and text helpers. */
 export class UtilsApi {
-  readonly #account: AccountDomain;
-  readonly #media: MediaDomain;
-  readonly #interactions: InteractionsDomain;
-  public constructor(account: AccountDomain, media: MediaDomain, interactions: InteractionsDomain) {
-    this.#account = account;
-    this.#media = media;
-    this.#interactions = interactions;
-  }
+  readonly #ctx: DomainContext;
+  public constructor(ctx: DomainContext) { this.#ctx = ctx; }
 
   public getCurrentUserId(options?: DomainCallOptions): string {
-    return this.#account.resolveActorId(options);
+    return accountFn.resolveActorId(this.#ctx, options);
   }
+  /** Updates account UI locale via `account.updateLanguageLocale` and returns a boolean success flag (see also `PostApi.setLocale`). */
   public changeLanguage(locale: string, options?: DomainCallOptions): Promise<boolean> {
-    return this.#account.updateLanguageLocale(locale, options);
+    return accountFn.updateLanguageLocale(this.#ctx, locale, options);
   }
   public switchProfile(options: SwitchActorOptions): Promise<SwitchActorResult> {
-    return this.#account.switchActor(options);
+    return accountFn.switchActor(this.#ctx, options);
   }
   public getRouteTokens(links: readonly string[], options?: BulkRouteTokenOptions): Promise<Record<string, RouteTokenEntry>> {
-    return this.#account.getBulkRouteTokens(links, options);
+    return accountFn.getBulkRouteTokens(this.#ctx, links, options);
   }
   public getRouteLink(uid: string, routeType: ProfileRouteType): string {
-    return this.#account.getRouteLink(uid, routeType);
+    return accountFn.getRouteLink(uid, routeType);
   }
   public encodeAppCollectionToken(uid: string, sectionId: string, collectionId: string): string {
-    return this.#account.encodeAppCollectionToken(uid, sectionId, collectionId);
+    return accountFn.encodeAppCollectionToken(uid, sectionId, collectionId);
   }
   public encodeAppSectionToken(uid: string, sectionId: string): string {
-    return this.#account.encodeAppSectionToken(uid, sectionId);
+    return accountFn.encodeAppSectionToken(uid, sectionId);
   }
   public getCollectionToken(uid: string, kind: ProfileCollectionKind, options?: BulkRouteTokenOptions): Promise<string | undefined> {
-    return this.#account.getCollectionToken(uid, kind, options);
+    return accountFn.getCollectionToken(this.#ctx, uid, kind, options);
   }
   public getPostIdFromUrl(url: string, options?: DomainCallOptions): Promise<string | null> {
-    return this.#account.getPostIdFromUrl(url, options);
+    return accountFn.getPostIdFromUrl(this.#ctx, url, options);
   }
   public resolveEntityIdFromUrl(link: string, options?: DomainCallOptions): Promise<ResolvedEntityResult> {
-    return this.#account.resolveEntityIdFromUrl(link, options);
+    return accountFn.resolveEntityIdFromUrl(this.#ctx, link, options);
   }
+  /** Follows HTTP 3xx redirects using `HEAD` with transient retries (no `GET` fallback; see `UploadApi.resolveRedirectUrl`). */
   public resolveRedirectUrl(url: string, options?: { readonly maxHops?: number; readonly timeoutMs?: number; readonly signal?: AbortSignal }): Promise<string> {
-    return this.#account.resolveRedirectUrl(url, options);
+    return accountFn.resolveRedirectUrl(this.#ctx, url, options);
   }
   public downloadFromUrl(url: string, options: DownloadMediaOptions): Promise<DownloadedMedia> {
-    return this.#media.downloadMediaFromUrl(url, options);
+    return mediaFn.downloadMediaFromUrl(this.#ctx, url, options);
   }
   public scrapeShareLink(linkUrl: string, options?: DomainCallOptions): Promise<string | undefined> {
-    return this.#interactions.scrapeShareLink(linkUrl, options);
+    return interactionsFn.scrapeShareLink(this.#ctx, linkUrl, options);
   }
   public spinText(template: string, options?: SpinTextOptions): string {
     return spinText(template, options);

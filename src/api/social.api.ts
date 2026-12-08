@@ -1,5 +1,6 @@
-import type { DomainCallOptions } from '../domains/_shared/context.js';
+import type { DomainCallOptions, DomainContext } from '../domains/_shared/context.js';
 import type { PaginateCursorResult } from '../domains/_shared/pagination.js';
+import * as friendsFn from '../domains/friends/index.js';
 import type {
   AcceptFriendRequestOptions,
   BirthdayWishResult,
@@ -7,7 +8,6 @@ import type {
   FriendEntry,
   FriendMutationResult,
   FriendRequestEntry,
-  FriendsDomain,
   FriendsPaginationOptions,
   FriendSuggestionEntry,
   FriendSuggestionsOptions,
@@ -19,8 +19,8 @@ import type {
   SendFriendRequestOptions,
   UnfriendOptions,
 } from '../domains/friends/index.js';
+import * as interactionsFn from '../domains/interactions/index.js';
 import type {
-  InteractionsDomain,
   ListReactionsInput,
   ListReactionsResult,
   ListResharesInput,
@@ -39,108 +39,106 @@ import type {
   StoryActionResult,
   UpdateStoryPrivacyInput,
 } from '../domains/interactions/index.js';
-import type { PostsDomain, PublishPostResult, PublishStoryInput } from '../domains/posts/index.js';
+import * as postsFn from '../domains/posts/index.js';
+import type { PublishPostResult, PublishStoryInput } from '../domains/posts/index.js';
 
-/** Familiar reaction API wrapper over `InteractionsDomain`. */
+/** Reaction API bound directly to `DomainContext`. */
 export class ReactionApi {
-  readonly #interactions: InteractionsDomain;
-  public constructor(interactions: InteractionsDomain) { this.#interactions = interactions; }
+  readonly #ctx: DomainContext;
+  public constructor(ctx: DomainContext) { this.#ctx = ctx; }
 
   public reactPost(input: ReactPostInput, options?: DomainCallOptions): Promise<ReactionResult> {
-    return this.#interactions.reactToPost(input, options);
+    return interactionsFn.reactToPost(this.#ctx, input, options);
   }
   public reactComment(input: ReactCommentInput, options?: DomainCallOptions): Promise<ReactionResult> {
-    return this.#interactions.reactToComment(input, options);
+    return interactionsFn.reactToComment(this.#ctx, input, options);
   }
   public reactReel(input: ReactReelInput, options?: DomainCallOptions): Promise<ReactionResult> {
-    return this.#interactions.reactToReel(input, options);
+    return interactionsFn.reactToReel(this.#ctx, input, options);
   }
   public scanReactions(input: ListReactionsInput, options?: DomainCallOptions): Promise<ListReactionsResult> {
-    return this.#interactions.listReactions(input, options);
+    return interactionsFn.listReactions(this.#ctx, input, options);
   }
 }
 
-/** Familiar share and link-preview API wrapper over `InteractionsDomain`. */
+/** Share and link-preview API bound directly to `DomainContext`. */
 export class ShareApi {
-  readonly #interactions: InteractionsDomain;
-  public constructor(interactions: InteractionsDomain) { this.#interactions = interactions; }
+  readonly #ctx: DomainContext;
+  public constructor(ctx: DomainContext) { this.#ctx = ctx; }
 
   public shareWall(input: ShareWallInput, options?: DomainCallOptions): Promise<ShareResult> {
-    return this.#interactions.shareToWall(input, options);
+    return interactionsFn.shareToWall(this.#ctx, input, options);
   }
   public shareGroup(input: ShareGroupInput, options?: DomainCallOptions): Promise<ShareResult> {
-    return this.#interactions.shareToGroup(input, options);
+    return interactionsFn.shareToGroup(this.#ctx, input, options);
   }
   public shareStory(input: ShareStoryInput, options?: DomainCallOptions): Promise<ShareResult> {
-    return this.#interactions.shareToStory(input, options);
+    return interactionsFn.shareToStory(this.#ctx, input, options);
   }
   public scanShares(input: ListResharesInput, options?: DomainCallOptions): Promise<ListResharesResult> {
-    return this.#interactions.listReshares(input, options);
+    return interactionsFn.listReshares(this.#ctx, input, options);
   }
   public scrapeShareLink(linkUrl: string, options?: DomainCallOptions): Promise<string | undefined> {
-    return this.#interactions.scrapeShareLink(linkUrl, options);
+    return interactionsFn.scrapeShareLink(this.#ctx, linkUrl, options);
   }
 }
 
-/** Familiar story publishing and interaction API wrapper over `InteractionsDomain` and `PostsDomain`. */
+/** Story publishing and interaction API bound directly to `DomainContext`. */
 export class StoryApi {
-  readonly #interactions: InteractionsDomain;
-  readonly #posts: PostsDomain;
-  public constructor(interactions: InteractionsDomain, posts: PostsDomain) {
-    this.#interactions = interactions;
-    this.#posts = posts;
-  }
+  readonly #ctx: DomainContext;
+  public constructor(ctx: DomainContext) { this.#ctx = ctx; }
 
   public postStory(input: PublishStoryInput, callOpts?: DomainCallOptions): Promise<PublishPostResult> {
-    return this.#posts.publishStory(input, callOpts);
+    return postsFn.publishStory(this.#ctx, input, callOpts);
   }
   public replyStory(input: ReplyStoryInput, options?: DomainCallOptions): Promise<StoryActionResult> {
-    return this.#interactions.replyToStory(input, options);
+    return interactionsFn.replyToStory(this.#ctx, input, options);
   }
   public reactStory(input: ReactStoryInput, options?: DomainCallOptions): Promise<StoryActionResult> {
-    return this.#interactions.reactToStory(input, options);
+    return interactionsFn.reactToStory(this.#ctx, input, options);
   }
   public increaseStoryView(input: MarkStorySeenInput, options?: DomainCallOptions): Promise<StoryActionResult> {
-    return this.#interactions.markStorySeen(input, options);
+    return interactionsFn.markStorySeen(this.#ctx, input, options);
   }
+  /** Updates story privacy via `interactions.changeStoryPrivacy`, returning `StoryActionResult` (see `PostApi.updateStoryPrivacy` for `posts.setStoryAudienceMode`). */
   public updateStoryPrivacy(input: UpdateStoryPrivacyInput, options?: DomainCallOptions): Promise<StoryActionResult> {
-    return this.#interactions.updateStoryPrivacy(input, options);
+    return interactionsFn.updateStoryPrivacy(this.#ctx, input, options);
   }
 }
 
-/** Familiar friend graph and birthday wish API wrapper over `FriendsDomain`. */
+/** Friend graph and birthday wish API bound directly to `DomainContext`. */
 export class FriendApi {
-  readonly #friends: FriendsDomain;
-  public constructor(friends: FriendsDomain) { this.#friends = friends; }
+  readonly #ctx: DomainContext;
+  public constructor(ctx: DomainContext) { this.#ctx = ctx; }
 
   public scanFriends(options?: ListFriendsOptions): Promise<PaginateCursorResult<FriendEntry>> {
-    return this.#friends.listFriends(options);
+    return friendsFn.listFriends(this.#ctx, options);
   }
   public scanFriendsByName(query: string, options?: SearchFriendsOptions): Promise<PaginateCursorResult<FriendEntry>> {
-    return this.#friends.searchFriendsByName(query, options);
+    return friendsFn.searchFriendsByName(this.#ctx, query, options);
   }
   public scanPendingRequests(options?: FriendsPaginationOptions): Promise<PaginateCursorResult<FriendRequestEntry>> {
-    return this.#friends.listPendingRequests(options);
+    return friendsFn.listPendingRequests(this.#ctx, options);
   }
   public scanFriendSuggestions(options?: FriendSuggestionsOptions): Promise<PaginateCursorResult<FriendSuggestionEntry>> {
-    return this.#friends.listSuggestions(options);
+    return friendsFn.listSuggestions(this.#ctx, options);
   }
   public scanBirthdaysToday(options?: ListBirthdaysOptions): Promise<FriendBirthdayEntry[]> {
-    return this.#friends.listBirthdaysToday(options);
+    return friendsFn.listBirthdaysToday(this.#ctx, options);
   }
   public addFriend(targetUserId: string, options?: SendFriendRequestOptions): Promise<FriendMutationResult> {
-    return this.#friends.sendRequest(targetUserId, options);
+    return friendsFn.sendRequest(this.#ctx, targetUserId, options);
   }
   public acceptFriendRequest(requesterId: string, options?: AcceptFriendRequestOptions): Promise<FriendMutationResult> {
-    return this.#friends.acceptRequest(requesterId, options);
+    return friendsFn.acceptRequest(this.#ctx, requesterId, options);
   }
   public unfriend(targetUserId: string, options?: UnfriendOptions): Promise<FriendMutationResult> {
-    return this.#friends.unfriend(targetUserId, options);
+    return friendsFn.unfriend(this.#ctx, targetUserId, options);
   }
   public unfollowFriend(targetUserId: string, options?: FriendUnfollowOptions): Promise<FriendMutationResult> {
-    return this.#friends.unfollow(targetUserId, options);
+    return friendsFn.unfollow(this.#ctx, targetUserId, options);
   }
   public sendBirthdayWish(input: PostBirthdayWishInput, options?: DomainCallOptions): Promise<BirthdayWishResult> {
-    return this.#friends.postBirthdayWish(input, options);
+    return friendsFn.postBirthdayWish(this.#ctx, input, options);
   }
 }

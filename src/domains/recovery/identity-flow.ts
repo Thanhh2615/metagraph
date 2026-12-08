@@ -6,6 +6,7 @@ import {
   type DomainCallOptions,
   type DomainContext,
   requireNonEmpty,
+  resolveOptionalActorId,
   toExecuteOptions,
 } from '../_shared/context.js';
 import { createClientMutationId } from '../_shared/text.js';
@@ -27,12 +28,6 @@ interface StepEnvelope {
 type ChallengeOutcome =
   | { readonly ok: true; readonly token: string }
   | { readonly ok: false; readonly status: IdentityFlowStatus; readonly reason: string; readonly token?: string };
-
-function resolveActorId(ctx: DomainContext, options?: DomainCallOptions): string | undefined {
-  const candidate = options?.actorId ?? options?.expectedActorId ?? ctx.session?.getActiveActorId();
-  const trimmed = typeof candidate === 'string' ? candidate.trim() : '';
-  return trimmed.length > 0 ? trimmed : undefined;
-}
 
 function toEnvelope(res: ExecutionResult<unknown>): StepEnvelope {
   const payload = res.data !== undefined ? res.data : res.raw.mergedData;
@@ -85,7 +80,7 @@ async function dispatchNavigate(
   steps: string[],
   options?: DomainCallOptions,
 ): Promise<StepEnvelope> {
-  const actorId = resolveActorId(ctx, options);
+  const actorId = resolveOptionalActorId(ctx, options);
   const res = await ctx.executor.execute(
     'recovery.navigateStep',
     {
@@ -116,7 +111,7 @@ async function handleEmailChallenge(
     return { ok: false, status: 'failed', reason: 'missing_email_contact_point' };
   }
   const execOpts = toExecuteOptions(options);
-  const actorId = resolveActorId(ctx, options);
+  const actorId = resolveOptionalActorId(ctx, options);
   const triggerRes = await ctx.executor.execute('recovery.triggerIdentityChallenge', {
     scale: 1,
     input: {
@@ -191,7 +186,7 @@ async function handleCaptchaChallenge(
   if (solution === null || solution.trim().length === 0) {
     return { ok: false, status: 'awaiting_captcha', reason: 'captcha_solution_missing', token: currentToken };
   }
-  const actorId = resolveActorId(ctx, options);
+  const actorId = resolveOptionalActorId(ctx, options);
   const res = await ctx.executor.execute(
     'recovery.submitCaptchaChallenge',
     { scale: 1, input: { client_mutation_id: createClientMutationId(), ...(actorId !== undefined ? { actor_id: actorId } : {}), captcha_persisted_data: persisted, code: solution.trim(), token: { sensitive_string_value: currentToken } } },
@@ -223,7 +218,7 @@ async function handleBirthdayChallenge(
   const day = parseBirthdayComponent(input.birthday.day, 'day', 1, 31);
   const month = parseBirthdayComponent(input.birthday.month, 'month', 1, 12);
   const year = parseBirthdayComponent(input.birthday.year, 'year', 1900, 2100, 4);
-  const actorId = resolveActorId(ctx, options);
+  const actorId = resolveOptionalActorId(ctx, options);
   const res = await ctx.executor.execute(
     'recovery.submitBirthdayChallenge',
     { scale: 1, input: { client_mutation_id: createClientMutationId(), ...(actorId !== undefined ? { actor_id: actorId } : {}), day, month, year, token: { sensitive_string_value: token } } },
@@ -268,7 +263,7 @@ async function handlePasswordAndOutro(
       return { status: 'failed', stepsCompleted: steps, reason: 'new_password_required', lastToken: activeToken };
     }
     const cleanPassword = requireNonEmpty(input.newPassword, 'newPassword');
-    const actorId = resolveActorId(ctx, options);
+    const actorId = resolveOptionalActorId(ctx, options);
     const pwRes = await ctx.executor.execute(
       'recovery.changePassword',
       { scale: 1, input: { client_mutation_id: createClientMutationId(), ...(actorId !== undefined ? { actor_id: actorId } : {}), new_password: { sensitive_string_value: cleanPassword }, token: { sensitive_string_value: activeToken } } },

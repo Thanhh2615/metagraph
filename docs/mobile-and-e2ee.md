@@ -16,7 +16,7 @@ Optional heavy dependencies are **never** bundled into `dist/` or installed auto
 | Feature / Subpath | Optional Peers | Default Behavior if Absent |
 | --- | --- | --- |
 | `metagraph/e2ee` (`E2EESocket`, `E2EEChannel`) | `ws`, `libsignal` | Lazy runtime `import(specifier)` throws `MetaGraphError('validation')` unless `webSocketFactory` and `signalBackend` are injected |
-| `client.domains.livestream` (`startRtmpStream`) | `fluent-ffmpeg`, `ffmpeg-static` | Lazy runtime `import(specifier)` throws `MetaGraphError('validation')` unless `ffmpegFactory` or `loadPeers` is injected |
+| `client.livestream` / `livestream.startRtmpStream` | `fluent-ffmpeg`, `ffmpeg-static` | Lazy runtime `import(specifier)` throws `MetaGraphError('validation')` unless `ffmpegFactory` or `loadPeers` is injected |
 
 ```bash
 # Install E2EE peers when running live E2EE sockets and Signal sessions

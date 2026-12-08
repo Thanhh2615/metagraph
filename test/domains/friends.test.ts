@@ -4,12 +4,12 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { MetaGraphError } from '../../src/core/protocol/errors.js';
 import { SessionStore } from '../../src/core/session/session-store.js';
-import type { TransportAdapter, TransportRequest } from '../../src/core/transport/contracts.js';
+import type { TransportAdapter, GraphRequest } from '../../src/core/transport/contracts.js';
 import { GraphExecutor } from '../../src/core/transport/graph-executor.js';
 import type { DomainContext } from '../../src/domains/_shared/context.js';
+import { FriendApi } from '../../src/api/social.api.js';
 import {
   acceptRequest,
-  createFriendsDomain,
   listBirthdaysToday,
   listFriends,
   listPendingRequests,
@@ -38,11 +38,11 @@ async function buildFriendsRegistry(): Promise<OperationRegistry> {
 }
 
 async function createFriendsTestContext(
-  handler: (req: TransportRequest) => unknown,
+  handler: (req: GraphRequest) => unknown,
   actorId = '10001',
-): Promise<{ readonly ctx: DomainContext; readonly requests: TransportRequest[]; readonly registry: OperationRegistry }> {
+): Promise<{ readonly ctx: DomainContext; readonly requests: GraphRequest[]; readonly registry: OperationRegistry }> {
   const registry = await buildFriendsRegistry();
-  const requests: TransportRequest[] = [];
+  const requests: GraphRequest[] = [];
   const session = new SessionStore({
     cookies: `session_uid=${actorId}`,
     fetcher: async () => ({ tokens: { csrfToken: 'csrf-1', lsdToken: 'lsd-1' } }),
@@ -61,7 +61,7 @@ async function createFriendsTestContext(
   return { ctx: { executor, session }, requests, registry };
 }
 
-function readVars(req: TransportRequest): Record<string, unknown> {
+function readVars(req: GraphRequest): Record<string, unknown> {
   return req.variables;
 }
 
@@ -274,9 +274,9 @@ describe('domains/friends actions and facade', () => {
       }
     });
 
-    const api = createFriendsDomain(ctx);
+    const api = new FriendApi(ctx);
 
-    const sent = await api.sendRequest('70001');
+    const sent = await api.addFriend('70001');
     expect(sent).toMatchObject({ succeeded: true, targetUserId: '70001', friendshipStatus: 'OUTGOING_REQUEST' });
     expect(capturedBodies['friends.sendRequest']?.['input']).toMatchObject({
       friend_requestee_ids: ['70001'],
@@ -284,16 +284,16 @@ describe('domains/friends actions and facade', () => {
       actor_id: '10001',
     });
 
-    const accepted = await api.acceptRequest('70002');
+    const accepted = await api.acceptFriendRequest('70002');
     expect(accepted).toMatchObject({ succeeded: true, targetUserId: '70002', friendshipStatus: 'ARE_FRIENDS' });
 
     const unfriended = await api.unfriend('70003');
     expect(unfriended).toMatchObject({ succeeded: true, targetUserId: '70003', friendshipStatus: 'CAN_REQUEST' });
 
-    const unfollowed = await api.unfollow('70004');
+    const unfollowed = await api.unfollowFriend('70004');
     expect(unfollowed).toMatchObject({ succeeded: true, targetUserId: '70004' });
 
-    const wish = await api.postBirthdayWish({
+    const wish = await api.sendBirthdayWish({
       targetUserId: '70005',
       message: '{Happy|Great} birthday!',
       spin: { random: () => 0.9 },
@@ -305,7 +305,7 @@ describe('domains/friends actions and facade', () => {
       message: 'Great birthday!',
     });
 
-    const literalWish = await api.postBirthdayWish({
+    const literalWish = await api.sendBirthdayWish({
       targetUserId: '70005',
       message: '{Keep|Literal} wish',
       spin: false,

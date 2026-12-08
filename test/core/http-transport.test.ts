@@ -82,7 +82,7 @@ async function catchMetaGraphError(promise: Promise<unknown>): Promise<MetaGraph
 }
 
 function getHeaderCaseInsensitive(
-  headers: InternalAxiosRequestConfig['headers'],
+  headers: InternalAxiosRequestConfig['headers'] | Record<string, unknown>,
   name: string,
 ): unknown {
   if (headers instanceof AxiosHeaders) {
@@ -97,15 +97,19 @@ function getHeaderCaseInsensitive(
   return undefined;
 }
 
-function assertValidOutgoingHeaders(headers: InternalAxiosRequestConfig['headers']): void {
+function assertValidOutgoingHeaders(
+  headers: InternalAxiosRequestConfig['headers'] | Record<string, unknown>,
+): void {
   const entries =
     headers instanceof AxiosHeaders ? Object.entries(headers.toJSON()) : Object.entries(headers);
   expect(entries.length).toBeGreaterThan(0);
   for (const [name, value] of entries) {
     if (value === undefined) continue;
     http.validateHeaderName(name);
-    if (typeof value === 'string' || typeof value === 'number' || Array.isArray(value)) {
-      http.validateHeaderValue(name, value);
+    if (typeof value === 'string' || typeof value === 'number') {
+      http.validateHeaderValue(name, String(value));
+    } else if (Array.isArray(value)) {
+      for (const item of value) http.validateHeaderValue(name, String(item));
     }
   }
 }

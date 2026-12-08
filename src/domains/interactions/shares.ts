@@ -9,6 +9,7 @@ import {
   readPath,
   requireNonEmpty,
   requirePositiveId,
+  resolveOptionalActorId,
   toExecuteOptions,
 } from '../_shared/context.js';
 import { encodeApprovalTargetId } from '../_shared/feedback.js';
@@ -35,12 +36,6 @@ import type {
 } from './types.js';
 
 const RESHARE_CONNECTION_PATHS = ['reshares', 'node.reshares'] as const;
-
-function resolveActorId(ctx: DomainContext, options?: DomainCallOptions): string | undefined {
-  const candidate = options?.actorId ?? options?.expectedActorId ?? ctx.session?.getActiveActorId();
-  const trimmed = typeof candidate === 'string' ? candidate.trim() : '';
-  return trimmed.length > 0 ? trimmed : undefined;
-}
 
 async function formatShareMessage(
   rawMessage: string | undefined,
@@ -109,7 +104,7 @@ export async function shareToWall(ctx: DomainContext, input: ShareWallInput, opt
   );
   const clientMutationId = createClientMutationId();
   const sessionId = createClientMutationId();
-  const actorId = resolveActorId(ctx, options);
+  const actorId = resolveOptionalActorId(ctx, options);
   const variables = {
     feedLocation: 'NEWSFEED',
     feedbackSource: 1,
@@ -159,7 +154,7 @@ export async function shareToGroup(ctx: DomainContext, input: ShareGroupInput, o
   const composedText: unknown = JSON.parse(toRichTextBlocks(message.text));
   const clientMutationId = createClientMutationId();
   const sessionId = createClientMutationId();
-  const actorId = resolveActorId(ctx, options);
+  const actorId = resolveOptionalActorId(ctx, options);
   const variables = {
     feedLocation: 'GROUP',
     feedbackSource: 0,
@@ -205,7 +200,7 @@ export async function shareToStory(ctx: DomainContext, input: ShareStoryInput, o
     ? encodeApprovalTargetId(ownerId, postId)
     : Buffer.from(`S:_I${ownerId}:${postId}:${postId}`, 'utf8').toString('base64');
   const clientMutationId = createClientMutationId();
-  const actorId = resolveActorId(ctx, options);
+  const actorId = resolveOptionalActorId(ctx, options);
   const variables = {
     scale: 1,
     bucketsToFetch: 8,

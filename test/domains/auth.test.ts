@@ -148,7 +148,7 @@ describe('domains/auth session-check and live UID probing', () => {
 
     const page: PageDriver = {
       url: () => 'https://web.example.invalid/feed',
-      evaluate: async () => true,
+      evaluate: async <T>() => true as T,
       cookies: async () => [{ name: 'session_uid', value: '10001' }],
       isVisible: async (selector) => selector === 'div[aria-posinset]',
     };
@@ -162,7 +162,7 @@ describe('domains/auth session-check and live UID probing', () => {
     const seenSelectors: string[] = [];
     const strictPage: PageDriver = {
       url: () => 'https://web.example.invalid/feed',
-      evaluate: async () => true,
+      evaluate: async <T>() => true as T,
       cookies: async () => [{ name: 'session_uid', value: '100"1[x]' }],
       isVisible: async (selector) => {
         seenSelectors.push(selector);
@@ -224,7 +224,7 @@ describe('domains/auth login state machine', () => {
     ).rejects.toMatchObject({ category: 'validation' });
 
     const minimalPage: PageDriver = {
-      evaluate: async () => false,
+      evaluate: async <T>() => false as T,
       cookies: async () => [],
     };
     await expect(
@@ -249,7 +249,7 @@ describe('domains/auth login state machine', () => {
 
     const page: PageDriver = {
       url: () => currentUrl,
-      evaluate: async () => false,
+      evaluate: async <T>() => false as T,
       cookies: async () => currentCookies,
       setCookies: async (cookies) => {
         currentCookies = cookies.map((c) => ({ ...c }));
@@ -329,7 +329,7 @@ describe('domains/auth login state machine', () => {
 
     const page: PageDriver = {
       url: () => currentUrl,
-      evaluate: async () => false,
+      evaluate: async <T>() => false as T,
       cookies: async () => (authed ? [{ name: 'session_uid', value: '777' }] : []),
       goto: async (url) => { currentUrl = url; },
       isVisible: async (selector) => {

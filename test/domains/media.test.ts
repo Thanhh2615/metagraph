@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MetaGraphError } from '../../src/core/protocol/errors.js';
 import { mergeWireProfile } from '../../src/core/protocol/wire-profile.js';
 import { SessionStore } from '../../src/core/session/session-store.js';
+import type { PageDriver } from '../../src/core/transport/contracts.js';
 import { GraphExecutor } from '../../src/core/transport/graph-executor.js';
 import { HttpTransport } from '../../src/core/transport/http-transport.js';
 import { OperationRegistry } from '../../src/registry/operation-registry.js';
@@ -21,7 +22,7 @@ import {
   transferVideoBytes,
 } from '../../src/domains/media/chunk-transfer.js';
 import { readSafeMediaFile } from '../../src/domains/media/file-guard.js';
-import { createMediaDomain } from '../../src/domains/media/index.js';
+import { UploadApi } from '../../src/api/content.api.js';
 import {
   toBusinessPhotoAttachments,
   toPhotoAttachments,
@@ -33,6 +34,7 @@ import {
   downloadMediaFromUrl,
   isMediaUrlExpired,
   resolveRedirectUrl,
+  uploadAttachmentsWithRefresh,
   toVideoAttachments,
   uploadVideo,
 } from '../../src/domains/media/video-uploader.js';
@@ -164,8 +166,12 @@ describe('domains/media/photo-uploader', () => {
     const { ctx } = createMediaTestContext(async (config) => {
       requests.push(config);
       const url = config.url ?? '';
-      if (url.includes('/ajax/react_composer/attachments/photo/upload/') && requests.length === 1) {
-        return { status: 200, statusText: 'OK', headers: new AxiosHeaders(), data: 'for (;;);{"payload":{}}', config };
+      if (url.includes('/ajax/react_composer/attachments/photo/upload/') && requests.length <= 2) {
+        const body =
+          requests.length === 1
+            ? 'for (;;);{"payload":{}}'
+            : '<!doctype html><html><body>Interstitial</body></html>';
+        return { status: 200, statusText: 'OK', headers: new AxiosHeaders(), data: body, config };
       }
       if (url.includes('/ajax/ufi/upload/')) {
         return {
@@ -189,14 +195,25 @@ describe('domains/media/photo-uploader', () => {
     expect(feedPhoto.photoId).toBe('777888');
     expect(feedPhoto.target).toBe('feed');
     expect(feedPhoto.caption).toBe('Launch day');
-    expect(requests).toHaveLength(2);
+    expect(requests).toHaveLength(3);
     expect(requests[0]?.url).toContain(customProfile.origins.upload);
-    expect(requests[1]?.url).toContain(customProfile.paths.commentUpload);
+    expect(requests[1]?.url).toContain(customProfile.origins.web);
+    expect(requests[1]?.url).toContain(customProfile.paths.photoUpload);
+    expect(requests[2]?.url).toContain(customProfile.paths.commentUpload);
+    expect(requests[0]?.headers.get('sec-fetch-site')).toBe('same-site');
+    expect(requests[1]?.headers.get('sec-fetch-site')).toBe('same-origin');
+    expect(requests[2]?.headers.get('Origin')).toBe(customProfile.origins.web);
+
+    const ufiBodyRaw = requests[2]?.data;
+    const ufiBody =
+      ufiBodyRaw instanceof FormData ? ufiBodyRaw.getBuffer().toString('utf8') : String(ufiBodyRaw ?? '');
+    expect(ufiBody).toContain('name="file"');
+    expect(ufiBody).not.toContain('name="farr"');
 
     const bizPhoto = await uploadPhoto(ctx, { filePath: photoPath, target: 'business' });
     expect(bizPhoto.photoId).toBe('999001');
     expect(bizPhoto.imageUrl).toBe('https://cdn.example.invalid/pic.jpg');
-    const bizBodyRaw = requests[2]?.data;
+    const bizBodyRaw = requests[3]?.data;
     const bizBody =
       bizBodyRaw instanceof FormData
         ? bizBodyRaw.getBuffer().toString('utf8')
@@ -204,6 +221,8 @@ describe('domains/media/photo-uploader', () => {
           ? bizBodyRaw.toString('utf8')
           : String(bizBodyRaw ?? '');
     expect(bizBody).toContain('name="farr"');
+    expect(bizBody).toContain('name="profile_id"');
+    expect(bizBody).toContain('name="upload_id"');
     expect(bizBody).toContain('custom_app');
 
     expect(toPhotoAttachments([feedPhoto])).toEqual([
@@ -462,7 +481,7 @@ describe('domains/media/chunk-transfer and video-uploader', () => {
     expect(warnRes).toEqual({ status: 'warning', percentage: 25, hasEarlyViolation: true });
   });
 
-  it('downloads media atomically, resolves redirects, checks expiry, and exposes createMediaDomain', async () => {
+  it('downloads media atomically, resolves redirects, checks expiry, and exposes UploadApi', async () => {
     const dir = await makeTempDir();
     const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x01, 0x02]);
     const { ctx } = await createRealExecutorMediaContext(async (config) => {
@@ -520,9 +539,155 @@ describe('domains/media/chunk-transfer and video-uploader', () => {
     expect(isMediaUrlExpired(`https://cdn.example.invalid/m.jpg?oe=${pastHex}`)).toBe(true);
     expect(isMediaUrlExpired(`https://cdn.example.invalid/m.jpg?oe=${futureHex}`)).toBe(false);
 
-    const facade = createMediaDomain(ctx);
-    expect(typeof facade.uploadPhoto).toBe('function');
+    const facade = new UploadApi(ctx);
+    expect(typeof facade.uploadImage).toBe('function');
     expect(typeof facade.uploadVideo).toBe('function');
     expect(typeof facade.readSafeMediaFile).toBe('function');
+  });
+
+  it('supports optional browser photo upload with HTTP fallback on failure', async () => {
+    const dir = await makeTempDir();
+    const photoPath = join(dir, 'browser.jpg');
+    await writeFile(photoPath, Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x02]));
+
+    let httpCalls = 0;
+    const { ctx } = createMediaTestContext(async (config) => {
+      httpCalls += 1;
+      return {
+        status: 200,
+        statusText: 'OK',
+        headers: new AxiosHeaders(),
+        data: 'for (;;);{"payload":{"photoID":"http-fallback-1"}}',
+        config,
+      };
+    });
+
+    const okPage: PageDriver = {
+      evaluate: vi.fn(async () => ({
+        status: 200,
+        body: 'for (;;);{"payload":{"photoID":"browser-ok-1"}}',
+      })) as unknown as PageDriver['evaluate'],
+      cookies: async () => [],
+    };
+    const viaBrowser = await uploadPhoto({ ...ctx, page: okPage }, { filePath: photoPath, useBrowserUpload: true });
+    expect(viaBrowser.photoId).toBe('browser-ok-1');
+    expect(httpCalls).toBe(0);
+
+    const htmlPage: PageDriver = {
+      evaluate: vi.fn(async () => ({
+        status: 200,
+        body: '<html>blocked</html>',
+      })) as unknown as PageDriver['evaluate'],
+      cookies: async () => [],
+    };
+    const viaFallback = await uploadPhoto({ ...ctx, page: htmlPage }, { filePath: photoPath, useBrowserUpload: true });
+    expect(viaFallback.photoId).toBe('http-fallback-1');
+    expect(httpCalls).toBe(1);
+  });
+
+  it('retries expired/failed media downloads and attachment batches once via refresh callbacks', async () => {
+    const dir = await makeTempDir();
+    const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x01]);
+    const pastHex = Math.floor((Date.now() - 120_000) / 1000).toString(16);
+    const futureHex = Math.floor((Date.now() + 3_600_000) / 1000).toString(16);
+    const expiredUrl = `https://cdn.example.test/old.png?oe=${pastHex}`;
+    const freshUrl = `https://cdn.example.test/fresh.png?oe=${futureHex}`;
+    const seenUrls: string[] = [];
+
+    const { ctx } = createMediaTestContext(async (config) => {
+      const url = config.url ?? '';
+      seenUrls.push(url);
+      if (url.includes('fail-once.png')) {
+        return { status: 403, statusText: 'Forbidden', headers: new AxiosHeaders(), data: Buffer.from('expired'), config };
+      }
+      return {
+        status: 200,
+        statusText: 'OK',
+        headers: new AxiosHeaders({ 'Content-Type': 'image/png' }),
+        data: pngBytes,
+        config,
+      };
+    });
+
+    const refreshExpired = vi.fn(async () => freshUrl);
+    const dl1 = await downloadMediaFromUrl(ctx, expiredUrl, { targetDir: dir, refreshUrl: refreshExpired });
+    expect(dl1.size).toBe(pngBytes.byteLength);
+    expect(refreshExpired).toHaveBeenCalledTimes(1);
+    expect(seenUrls).toEqual([freshUrl]);
+
+    const refreshOnError = vi.fn(async () => freshUrl);
+    const dl2 = await downloadMediaFromUrl(ctx, 'https://cdn.example.test/fail-once.png', {
+      targetDir: dir,
+      refreshUrl: refreshOnError,
+    });
+    expect(dl2.size).toBe(pngBytes.byteLength);
+    expect(refreshOnError).toHaveBeenCalledTimes(1);
+
+    const ac = new AbortController();
+    ac.abort();
+    const refreshAborted = vi.fn(async () => freshUrl);
+    await expect(
+      downloadMediaFromUrl(ctx, 'https://cdn.example.test/fail-once.png', {
+        targetDir: dir,
+        signal: ac.signal,
+        refreshUrl: refreshAborted,
+      }),
+    ).rejects.toMatchObject({ category: 'aborted' });
+    expect(refreshAborted).not.toHaveBeenCalled();
+
+    const preRefreshed = await uploadAttachmentsWithRefresh(
+      [expiredUrl],
+      async (urls) => urls.map((u) => `uploaded:${u}`),
+      { refreshUrls: async () => [freshUrl] },
+    );
+    expect(preRefreshed).toEqual([`uploaded:${freshUrl}`]);
+
+    const retriedOnEmpty = vi.fn(async () => [freshUrl]);
+    const emptyThenOk = await uploadAttachmentsWithRefresh(
+      ['https://cdn.example.test/a.png'],
+      async (urls) => (urls[0] === freshUrl ? ['id-2'] : []),
+      { refreshUrls: retriedOnEmpty },
+    );
+    expect(emptyThenOk).toEqual(['id-2']);
+    expect(retriedOnEmpty).toHaveBeenCalledTimes(1);
+
+    const errThenOk = await uploadAttachmentsWithRefresh(
+      ['https://cdn.example.test/a.png'],
+      async (urls) => {
+        if (urls[0] !== freshUrl) throw new Error('expired signature');
+        return ['id-3'];
+      },
+      { refreshUrls: async () => [freshUrl] },
+    );
+    expect(errThenOk).toEqual(['id-3']);
+
+    // Proactive expired-URL refresh returning empty must NOT trigger a second refresh call on failure/empty
+    const emptyDlRefresh = vi.fn(async () => '   ');
+    await expect(
+      downloadMediaFromUrl(ctx, `https://cdn.example.test/fail-once.png?oe=${pastHex}`, {
+        targetDir: dir,
+        refreshUrl: emptyDlRefresh,
+      }),
+    ).rejects.toMatchObject({ category: 'permission' });
+    expect(emptyDlRefresh).toHaveBeenCalledTimes(1);
+
+    const emptyBatchRefresh = vi.fn(async () => []);
+    const emptyBatchRes = await uploadAttachmentsWithRefresh([expiredUrl], async () => [], {
+      refreshUrls: emptyBatchRefresh,
+    });
+    expect(emptyBatchRes).toEqual([]);
+    expect(emptyBatchRefresh).toHaveBeenCalledTimes(1);
+
+    const emptyBatchErrRefresh = vi.fn(async () => []);
+    await expect(
+      uploadAttachmentsWithRefresh(
+        [expiredUrl],
+        async () => {
+          throw new Error('still expired');
+        },
+        { refreshUrls: emptyBatchErrRefresh },
+      ),
+    ).rejects.toThrow('still expired');
+    expect(emptyBatchErrRefresh).toHaveBeenCalledTimes(1);
   });
 });

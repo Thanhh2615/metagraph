@@ -96,8 +96,12 @@ const TRANSIENT_NETWORK_CODES: ReadonlySet<string> = new Set([
   'ENOTFOUND',
   'EAI_AGAIN',
   'EPIPE',
+  'EPROTO',
+  'ERR_BAD_RESPONSE',
   'ERR_NETWORK',
+  'ERR_SSL_SSLV3_ALERT_CLOSE_NOTIFY',
 ]);
+const TRANSIENT_TLS_MESSAGE_PATTERN = /sslv3_alert_close_notify|ssl alert number 0|close_notify/i;
 
 /** Strips HTML tags, decodes common HTML entities, collapses whitespace, and trims. */
 export function stripHtmlTags(input: string): string {
@@ -287,14 +291,19 @@ export function classifyHttpStatus(
   });
 }
 
-function hasTransientCode(value: unknown): boolean {
+function hasTransientSignal(value: unknown): boolean {
+  if (value instanceof Error && TRANSIENT_TLS_MESSAGE_PATTERN.test(value.message)) {
+    return true;
+  }
   if (!isRecord(value)) return false;
   const code = readString(value, 'code');
-  return code !== undefined && TRANSIENT_NETWORK_CODES.has(code);
+  if (code !== undefined && TRANSIENT_NETWORK_CODES.has(code)) return true;
+  const message = readString(value, 'message');
+  return message !== undefined && TRANSIENT_TLS_MESSAGE_PATTERN.test(message);
 }
 
-/** Returns true when an error carries a transient Node/Axios network error code. */
+/** Returns true when an error carries a transient Node/Axios/TLS network error code or close_notify message. */
 export function isTransientNetworkError(error: unknown): boolean {
-  if (hasTransientCode(error)) return true;
-  return isRecord(error) && hasTransientCode(error['cause']);
+  if (hasTransientSignal(error)) return true;
+  return isRecord(error) && hasTransientSignal(error['cause']);
 }

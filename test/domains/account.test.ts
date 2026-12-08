@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import axios, { type AxiosAdapter } from 'axios';
 import { describe, expect, it, vi } from 'vitest';
 import { MetaGraphError } from '../../src/core/protocol/errors.js';
+import { DEFAULT_WIRE_PROFILE } from '../../src/core/protocol/wire-profile.js';
 import { SessionStore } from '../../src/core/session/session-store.js';
 import { isRecord, readString } from '../../src/core/utils/guard.js';
 import type { PageDriver, TransportAdapter } from '../../src/core/transport/contracts.js';
@@ -587,21 +588,48 @@ describe('domains/account actor-switch and scan', () => {
 
     // Missing page.goto throws MetaGraphError(validation) when browser fallback requested
     failRest = true;
-    const minimalPage: PageDriver = { evaluate: async () => true, cookies: async () => [] };
+    const minimalPage: PageDriver = { evaluate: async <T>() => true as T, cookies: async () => [] };
     await expect(
       switchActor({ executor, session, http, page: minimalPage }, { targetActorId: '40004', useBrowserFallback: true }),
     ).rejects.toMatchObject({ category: 'validation' });
 
+    // Unverified browser navigation (actor cookie never updates) must reject instead of falsely succeeding
+    const unverifiedPage: PageDriver = {
+      ...minimalPage,
+      url: () => 'https://web.example.invalid/',
+      goto: async () => undefined,
+      cookies: async () => [{ name: DEFAULT_WIRE_PROFILE.cookies.activeActorId, value: '30003' }],
+    };
+    await expect(
+      switchActor({ executor, session, http, page: unverifiedPage }, { targetActorId: '40004', useBrowserFallback: true }),
+    ).rejects.toMatchObject({ category: 'upstream' });
+    expect(session.getActiveActorId()).toBe('30003');
+
+    // Verified browser fallback exits the interstitial switch route to origin '/' and merges synced cookies
     const visited: string[] = [];
+    let currentUrl = 'https://web.example.invalid/';
+    let switchedCookie = '30003';
     const navPage: PageDriver = {
       ...minimalPage,
-      goto: async (url) => { visited.push(url); },
+      url: () => currentUrl,
+      cookies: async () => [
+        { name: DEFAULT_WIRE_PROFILE.cookies.userId, value: '10001' },
+        { name: DEFAULT_WIRE_PROFILE.cookies.activeActorId, value: switchedCookie },
+        { name: 'synced_flag', value: 'yes' },
+      ],
+      goto: async (url) => {
+        visited.push(url);
+        currentUrl = url;
+        if (url === `${DEFAULT_WIRE_PROFILE.origins.web}/`) switchedCookie = '40004';
+      },
     };
     await expect(
       switchActor({ executor, session, http, page: navPage }, { targetActorId: '40004', useBrowserFallback: true }),
     ).resolves.toEqual({ switched: true, activeActorId: '40004', method: 'browser_navigation' });
     expect(visited[0]).toContain('page_id=40004');
+    expect(visited[1]).toBe(`${DEFAULT_WIRE_PROFILE.origins.web}/`);
     expect(session.getActiveActorId()).toBe('40004');
+    expect(session.getCookieHeader()).toContain('synced_flag=yes');
 
     // Regression: REST redirect to /login or /checkpoint/ must NOT count as a valid switch
     const loginRedirectAdapter = vi.fn<AxiosAdapter>(async (config) => ({
@@ -810,6 +838,29 @@ describe('domains/account actor-switch and scan', () => {
     const badJsonExec = new GraphExecutor({ registry, session, httpTransport: badJsonTransport });
     await expect(resolveEntityIdFromUrl({ executor: badJsonExec, session }, 'https://web.example.invalid/bad.vanity')).rejects.toMatchObject({
       category: 'upstream',
+    });
+
+    // Regression: 16+ digit unquoted BigInt UIDs inside share_scrape_data preserve exact precision
+    const bigIntTransport: TransportAdapter = {
+      name: 'http',
+      send: async () => ({
+        status: 200,
+        body: JSON.stringify({
+          data: {
+            link_preview: {
+              share_scrape_data: '{"share_params":[61551234567890123]}',
+            },
+          },
+        }),
+      }),
+    };
+    const bigIntExec = new GraphExecutor({ registry, session, httpTransport: bigIntTransport });
+    await expect(
+      resolveEntityIdFromUrl({ executor: bigIntExec, session }, 'https://web.example.invalid/bigint.profile'),
+    ).resolves.toEqual({
+      id: '61551234567890123',
+      source: 'graphql',
+      resolvedUrl: 'https://web.example.invalid/bigint.profile',
     });
   });
 });

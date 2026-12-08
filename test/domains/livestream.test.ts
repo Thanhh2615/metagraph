@@ -10,10 +10,10 @@ import type { GraphRequest, Logger, TransportAdapter } from '../../src/core/tran
 import { GraphExecutor } from '../../src/core/transport/graph-executor.js';
 import type { HttpTransport } from '../../src/core/transport/http-transport.js';
 import type { DomainContext } from '../../src/domains/_shared/context.js';
+import { LivestreamApi } from '../../src/api/business-ops.api.js';
 import {
   attachFeaturedLink,
   createBroadcast,
-  createLivestreamDomain,
   editBroadcastMetadata,
   editBroadcastTitle,
   endBroadcast,
@@ -379,7 +379,7 @@ describe('domains/livestream/broadcast', () => {
 
     const beat = await sendViewHeartbeat(ctx, {
       videoId: '99887766',
-      token: boot.token,
+      ...(boot.token !== undefined ? { token: boot.token } : {}),
       watchDurationMs: 5000,
       randomSample: 0.42,
     });
@@ -447,18 +447,18 @@ describe('domains/livestream/broadcast', () => {
     ).rejects.toThrow();
     expect(errMock.stdinWrites).toEqual(['q\n']);
 
-    const domain = createLivestreamDomain(ctx);
-    expect(typeof domain.create).toBe('function');
-    expect(typeof domain.ready).toBe('function');
-    expect(typeof domain.status).toBe('function');
-    expect(typeof domain.editTitle).toBe('function');
-    expect(typeof domain.editMetadata).toBe('function');
-    expect(typeof domain.attachFeaturedLink).toBe('function');
-    expect(typeof domain.end).toBe('function');
-    expect(typeof domain.sendViewHeartbeat).toBe('function');
-    expect(typeof domain.startRtmpStream).toBe('function');
-    expect(typeof domain.stopStream).toBe('function');
-    expect(typeof domain.startBroadcastSession).toBe('function');
+    const api = new LivestreamApi(ctx);
+    expect(typeof api.createLivestream).toBe('function');
+    expect(typeof api.readyLivestream).toBe('function');
+    expect(typeof api.checkLiveStatus).toBe('function');
+    expect(typeof api.editTitle).toBe('function');
+    expect(typeof api.editMetadata).toBe('function');
+    expect(typeof api.attachFeaturedLink).toBe('function');
+    expect(typeof api.endLivestream).toBe('function');
+    expect(typeof api.increaseLiveViews).toBe('function');
+    expect(typeof api.startRtmpStream).toBe('function');
+    expect(typeof api.stopRtmpStream).toBe('function');
+    expect(typeof api.startLivestream).toBe('function');
 
     const presetsRaw: unknown = JSON.parse(
       await readFile(join(PACKAGE_ROOT, 'registry/presets/relay-flags.json'), 'utf8'),

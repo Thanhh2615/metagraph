@@ -223,9 +223,21 @@ describe('MetaGraphError & error taxonomy', () => {
       'EAI_AGAIN',
       'EPIPE',
       'ERR_NETWORK',
+      'ERR_SSL_SSLV3_ALERT_CLOSE_NOTIFY',
+      'EPROTO',
+      'ERR_BAD_RESPONSE',
     ]) {
       const err = Object.assign(new Error('socket fail'), { code });
       expect(isTransientNetworkError(err)).toBe(true);
+    }
+
+    for (const msg of [
+      'write EPROTO sslv3_alert_close_notify during handshake',
+      'TLS failure: SSL alert number 0',
+      'unexpected close_notify alert',
+    ]) {
+      expect(isTransientNetworkError(new Error(msg))).toBe(true);
+      expect(isTransientNetworkError(new Error('outer', { cause: new Error(msg) }))).toBe(true);
     }
 
     const wrapped = new Error('wrapped', {

@@ -1,6 +1,6 @@
 import type { CaptchaChallenge, PhoneNumberAllocation } from '../../core/transport/contracts.js';
 import type { ExecutionResult } from '../../core/transport/graph-executor.js';
-import { type DomainCallOptions, type DomainContext, toExecuteOptions } from '../_shared/context.js';
+import { type DomainCallOptions, type DomainContext, resolveOptionalActorId, toExecuteOptions } from '../_shared/context.js';
 import { createClientMutationId } from '../_shared/text.js';
 import { uploadCheckpointMedia } from '../media/photo-uploader.js';
 import { extractBoundedJsonField } from './detector.js';
@@ -26,12 +26,6 @@ type StepTransition =
   | { readonly done: true; readonly status: VerificationFlowStatus; readonly reason?: string }
   | { readonly done: false; readonly serialized: string; readonly payload: unknown };
 
-function resolveActorId(ctx: DomainContext, options?: DomainCallOptions): string | undefined {
-  const candidate = options?.actorId ?? options?.expectedActorId ?? ctx.session?.getActiveActorId();
-  const trimmed = typeof candidate === 'string' ? candidate.trim() : '';
-  return trimmed.length > 0 ? trimmed : undefined;
-}
-
 function serializeResult(res: ExecutionResult<unknown>): { readonly serialized: string; readonly payload: unknown } {
   const payload = res.data !== undefined ? res.data : res.raw.mergedData;
   const serialized = typeof payload === 'string' ? payload : JSON.stringify(payload ?? {});
@@ -46,7 +40,7 @@ async function dispatchVerificationAction(
   steps: string[],
   options?: DomainCallOptions,
 ): Promise<{ readonly serialized: string; readonly payload: unknown }> {
-  const actorId = resolveActorId(ctx, options);
+  const actorId = resolveOptionalActorId(ctx, options);
   const opKey = action === 'UPLOAD_IMAGE' ? 'recovery.submitVerificationImage' : 'recovery.submitVerificationAction';
   const res = await ctx.executor.execute(
     opKey,

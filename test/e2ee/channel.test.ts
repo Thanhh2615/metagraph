@@ -266,7 +266,7 @@ describe('E2EESocket and lazy ws loader', () => {
     const keys = generateX25519KeyPair();
     const pending = abortSock.connect({ noisePrivateKey: keys.privateKey, clientPayload: Buffer.from('x'), signal: controller.signal });
     controller.abort();
-    resolveFactory?.(lateWs);
+    (resolveFactory as ((ws: WebSocketLike) => void) | null)?.(lateWs);
     await expect(pending).rejects.toMatchObject({ category: 'aborted' });
     expect(closedLateWs).toBe(true);
 
@@ -752,7 +752,7 @@ describe('E2EEChannel lifecycle, messaging, media, 415 recovery, and retry recei
       keepaliveIntervalMs: 15_000,
     });
     await chErr.connect({ userId: '10042', catToken: 'tok' });
-    emitWsError?.(new Error('corrupt frame'));
+    (emitWsError as ((err: Error) => void) | null)?.(new Error('corrupt frame'));
     expect(chErr.isConnected).toBe(false);
     expect(underlyingClosed).toBe(true);
   });

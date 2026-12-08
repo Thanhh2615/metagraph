@@ -2,9 +2,18 @@ import { randomUUID } from 'node:crypto';
 import { MetaGraphError } from '../../core/protocol/errors.js';
 import type { ExecutionResult } from '../../core/transport/graph-executor.js';
 import { isRecord, readString, toFiniteNumber } from '../../core/utils/guard.js';
-import { readPath, requireNonEmpty, requirePositiveId, toExecuteOptions, type DomainCallOptions, type DomainContext } from '../_shared/context.js';
+import {
+  readPath,
+  requireNonEmpty,
+  requirePositiveId,
+  resolveOptionalActorId,
+  toExecuteOptions,
+  type DomainCallOptions,
+  type DomainContext,
+} from '../_shared/context.js';
 import { extractFeedbackId } from '../_shared/feedback.js';
 import { convertDigitsToKeycaps, createClientMutationId, formatCommentMessage, spinText, toRichTextBlocks } from '../_shared/text.js';
+import { normalizeGroupIdentifier } from '../groups/info.js';
 import type { MediaAttachment } from '../media/types.js';
 import type {
   FormattedPostPayload,
@@ -35,8 +44,7 @@ export async function formatPostMessagePayload(input?: PostMessageInput): Promis
 
 /** Resolves explicit or active session actor ID cleanly. */
 export function resolvePostActorId(ctx: DomainContext, callOpts?: DomainCallOptions, fallbackActorId?: string): string {
-  const candidate = fallbackActorId ?? callOpts?.expectedActorId ?? callOpts?.actorId ?? ctx.session?.getActiveActorId();
-  return candidate?.trim() ?? '';
+  return resolveOptionalActorId(ctx, callOpts, fallbackActorId ?? callOpts?.expectedActorId ?? callOpts?.actorId) ?? '';
 }
 
 function assertContentPresent(text: string, attachments?: readonly MediaAttachment[], extraId?: string): void {
@@ -142,9 +150,9 @@ async function resolveGroupActorId(
   return discoveredAnonId;
 }
 
-/** Publishes a post to a group, optionally resolving an anonymous group author profile. */
+/** Publishes a post to a group (accepting numeric ID, slug, or group URL), optionally under an anonymous author. */
 export async function publishGroupPost(ctx: DomainContext, input: PublishGroupPostInput, callOpts?: DomainCallOptions): Promise<PublishPostResult> {
-  const groupId = requirePositiveId(input.groupId, 'groupId');
+  const groupId = normalizeGroupIdentifier(input.groupId, 'groupId');
   const msg = await formatPostMessagePayload(input.message);
   assertContentPresent(msg.text, input.attachments);
   const anonymous = input.anonymous === true;

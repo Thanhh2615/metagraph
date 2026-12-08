@@ -1,9 +1,12 @@
 import { createHash } from 'node:crypto';
 import { MetaGraphError } from '../core/protocol/errors.js';
+import type { HttpTransport } from '../core/transport/http-transport.js';
+import { isRecord, readNumber } from '../core/utils/guard.js';
 import { parsePeerJid, samePeerUser } from './jid.js';
-import { DEFAULT_E2EE_PROFILE, type E2EERegistrationProfile } from './profile.js';
+import { DEFAULT_E2EE_PROFILE, type E2EERegistrationProfile, type E2EEWireProfile } from './profile.js';
 import { encodeSignedIdentityList } from './protobuf-writer.js';
-import type { BinaryNode, DeviceFailure, MessageFanout, RetryEntry } from './types.js';
+import type { DeviceKeyStore } from './signal-store.js';
+import type { BinaryNode, DeviceFailure, E2EEConnectOptions, MessageFanout, RetryEntry } from './types.js';
 
 /** Default retention window for outbound retry entries (30 minutes). */
 export const RETRY_JOURNAL_TTL_MS = 30 * 60 * 1000;
@@ -323,4 +326,79 @@ export function buildIcdcRegistrationForm(input: {
     icdc_seq: String(nextSeq),
     ihash: computeIdentitiesHash(identities).toString('base64'),
   }).toString();
+}
+
+async function postRegistrationForm(
+  http: Pick<HttpTransport, 'requestRaw'>,
+  origin: string,
+  path: string,
+  headers: Readonly<Record<string, string>>,
+  body: string,
+  label: string,
+  signal?: AbortSignal,
+): Promise<Record<string, unknown>> {
+  const res = await http.requestRaw({
+    method: 'POST', url: `${origin}${path}`, headers, body, responseType: 'text',
+    ...(signal !== undefined ? { signal } : {}),
+  });
+  if (res.status < 200 || res.status >= 300) {
+    throw new MetaGraphError({
+      category: 'upstream', httpStatus: res.status, message: `${label} failed (HTTP ${res.status})`,
+    });
+  }
+  let parsed: unknown = res.body;
+  if (typeof res.body === 'string') {
+    try {
+      parsed = JSON.parse(res.body);
+    } catch (cause: unknown) {
+      throw new MetaGraphError({ category: 'parse', message: `Failed to parse ${label} JSON response`, cause });
+    }
+  }
+  if (!isRecord(parsed)) {
+    throw new MetaGraphError({ category: 'parse', message: `Invalid ${label} response body` });
+  }
+  return parsed;
+}
+
+/** Fetches existing ICDC device identities, signs the updated list, and registers the current device. */
+export async function registerIcdcDevice(input: {
+  readonly http: Pick<HttpTransport, 'requestRaw'>;
+  readonly profile: E2EEWireProfile;
+  readonly userId: string;
+  readonly catToken: string;
+  readonly store: DeviceKeyStore;
+  readonly opts: E2EEConnectOptions;
+  readonly now: () => number;
+}): Promise<number> {
+  const { http, profile, userId, catToken, store, opts, now } = input;
+  const reg = profile.registration;
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+    'User-Agent': opts.userAgent ?? profile.userAgent,
+    Origin: profile.origin,
+    Referer: profile.registerReferer,
+    ...(opts.cookie !== undefined && opts.cookie.length > 0 ? { Cookie: opts.cookie } : {}),
+  };
+  const fetchBody = new URLSearchParams({
+    [reg.userIdField]: userId, [reg.deviceIdField]: store.deviceUuid,
+    [reg.appIdField]: reg.appId, [reg.catTokenField]: catToken,
+  }).toString();
+  const fetchJson = await postRegistrationForm(
+    http, profile.registerOrigin, profile.icdcPath, headers, fetchBody, 'ICDC fetch', opts.signal,
+  );
+  const rawIds = Array.isArray(fetchJson['device_identities']) ? fetchJson['device_identities'] : [];
+  const existingIdentities = rawIds
+    .filter((item): item is string => typeof item === 'string')
+    .map((item) => Buffer.from(item, 'base64'));
+  const regBody = buildIcdcRegistrationForm({
+    reg, userId, catToken, deviceUuid: store.deviceUuid, registrationId: store.registrationId,
+    signedPreKeyId: store.signedPreKeyId, signedPreKeyPub: store.getSignedPreKeyPublicKey(),
+    signedPreKeySig: store.signedPreKeySig, ownIdentityPub: store.getIdentityPublicKey(),
+    existingIdentities, currentSeq: readNumber(fetchJson, 'icdc_seq') ?? 0,
+    timestampSec: Math.floor(now() / 1000), signIdentity: (u) => store.signIdentity(u),
+  });
+  const regJson = await postRegistrationForm(
+    http, profile.registerOrigin, profile.registerPath, headers, regBody, 'Device registration', opts.signal,
+  );
+  return parseValidDeviceId(regJson[reg.responseDeviceIdField], 'assigned device ID', 'parse');
 }

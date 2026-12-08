@@ -1,4 +1,4 @@
-import type { DomainModules } from '../domains/index.js';
+import type { DomainContext } from '../domains/_shared/context.js';
 import { AccountApi, AuthApi, SettingApi } from './auth-account.api.js';
 import { BusinessApi, LivestreamApi, RecoveryApi, UtilsApi } from './business-ops.api.js';
 import { CommentApi, PostApi, UploadApi } from './content.api.js';
@@ -6,7 +6,7 @@ import { GroupApi } from './group.api.js';
 import { PageApi } from './page.api.js';
 import { FriendApi, ReactionApi, ShareApi, StoryApi } from './social.api.js';
 
-/** Top-level familiar OOP API modules exposed directly on `MetaGraph` / `MetaGraphClient`. */
+/** Top-level OOP API modules exposed directly on `MetaGraph` / `MetaGraphClient`. */
 export interface ApiModules {
   readonly auth: AuthApi;
   readonly account: AccountApi;
@@ -26,24 +26,24 @@ export interface ApiModules {
   readonly utils: UtilsApi;
 }
 
-/** Instantiates all 16 familiar top-level `*Api` facades over bound `DomainModules`. */
-export function createApiModules(domains: DomainModules): ApiModules {
+/** Instantiates all 16 top-level `*Api` facades bound directly to a shared `DomainContext`. */
+export function createApiModules(ctx: DomainContext): ApiModules {
   return {
-    auth: new AuthApi(domains.auth),
-    account: new AccountApi(domains.account),
-    setting: new SettingApi(domains.account),
-    upload: new UploadApi(domains.media),
-    post: new PostApi(domains.posts),
-    comment: new CommentApi(domains.comments),
-    reaction: new ReactionApi(domains.interactions),
-    share: new ShareApi(domains.interactions),
-    story: new StoryApi(domains.interactions, domains.posts),
-    group: new GroupApi(domains.groups),
-    page: new PageApi(domains.pages),
-    friend: new FriendApi(domains.friends),
-    business: new BusinessApi(domains.business),
-    recovery: new RecoveryApi(domains.recovery),
-    livestream: new LivestreamApi(domains.livestream),
-    utils: new UtilsApi(domains.account, domains.media, domains.interactions),
+    auth: new AuthApi(ctx),
+    account: new AccountApi(ctx),
+    setting: new SettingApi(ctx),
+    upload: new UploadApi(ctx),
+    post: new PostApi(ctx),
+    comment: new CommentApi(ctx),
+    reaction: new ReactionApi(ctx),
+    share: new ShareApi(ctx),
+    story: new StoryApi(ctx),
+    group: new GroupApi(ctx),
+    page: new PageApi(ctx),
+    friend: new FriendApi(ctx),
+    business: new BusinessApi(ctx),
+    recovery: new RecoveryApi(ctx),
+    livestream: new LivestreamApi(ctx),
+    utils: new UtilsApi(ctx),
   };
 }

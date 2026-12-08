@@ -2,9 +2,10 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { GroupApi } from '../../src/api/group.api.js';
 import { MetaGraphError } from '../../src/core/protocol/errors.js';
 import { SessionStore } from '../../src/core/session/session-store.js';
-import type { TransportAdapter, TransportRequest } from '../../src/core/transport/contracts.js';
+import type { TransportAdapter, GraphRequest } from '../../src/core/transport/contracts.js';
 import { GraphExecutor } from '../../src/core/transport/graph-executor.js';
 import type { DomainContext } from '../../src/domains/_shared/context.js';
 import {
@@ -17,7 +18,6 @@ import {
   approvePostByAuthor,
   cancelPendingJoin,
   createGroup,
-  createGroupsDomain,
   declinePendingMember,
   declinePendingPosts,
   getGroupDiscussionContext,
@@ -63,11 +63,11 @@ async function buildGroupsRegistry(): Promise<OperationRegistry> {
 }
 
 async function createGroupsTestContext(
-  handler: (req: TransportRequest) => unknown,
+  handler: (req: GraphRequest) => unknown,
   actorId = '10001',
-): Promise<{ readonly ctx: DomainContext; readonly requests: TransportRequest[]; readonly registry: OperationRegistry }> {
+): Promise<{ readonly ctx: DomainContext; readonly requests: GraphRequest[]; readonly registry: OperationRegistry }> {
   const registry = await buildGroupsRegistry();
-  const requests: TransportRequest[] = [];
+  const requests: GraphRequest[] = [];
   const session = new SessionStore({
     cookies: `session_uid=${actorId}`,
     fetcher: async () => ({ tokens: { csrfToken: 'csrf-1', lsdToken: 'lsd-1' } }),
@@ -650,8 +650,8 @@ describe('domains/groups moderation and facade', () => {
       }
     });
 
-    const api = createGroupsDomain(ctx);
-    expect((await api.listPendingGroupPosts('555001')).items[0]).toMatchObject({
+    const api = new GroupApi(ctx);
+    expect((await api.scanPendingPosts('555001')).items[0]).toMatchObject({
       id: 'tok-p1',
       postId: '7101',
       authorId: '9001',

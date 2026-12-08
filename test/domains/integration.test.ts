@@ -10,7 +10,7 @@ import {
 } from '../../src/index.js';
 
 describe('Phase 2 Gate 1 integration via createMetaGraph', () => {
-  it('loads all bundled Phase 2 operations, exposes httpTransport and bound domains, and wires drivers', async () => {
+  it('loads all bundled Phase 2 operations, exposes httpTransport and bound APIs, and wires drivers', async () => {
     const page: PageDriver = {
       evaluate: async <T>() => ({} as T),
       cookies: async () => [
@@ -65,19 +65,19 @@ describe('Phase 2 Gate 1 integration via createMetaGraph', () => {
       expect(client.registry.has(key)).toBe(true);
     }
 
-    expect(typeof client.domains.auth.generateTwoFactorCode).toBe('function');
-    expect(typeof client.domains.account.getProfileHeader).toBe('function');
-    expect(typeof client.domains.media.readSafeMediaFile).toBe('function');
-    expect(typeof client.domains.posts.publishPersonalPost).toBe('function');
-    expect(typeof client.domains.comments.list).toBe('function');
-    expect(typeof client.domains.interactions.reactToPost).toBe('function');
+    expect(typeof client.auth.generate2faCode).toBe('function');
+    expect(typeof client.account.scanProfileHeader).toBe('function');
+    expect(typeof client.upload.readSafeMediaFile).toBe('function');
+    expect(typeof client.post.postToPersonal).toBe('function');
+    expect(typeof client.comment.scanComments).toBe('function');
+    expect(typeof client.reaction.reactPost).toBe('function');
 
-    const totp = client.domains.auth.generateTwoFactorCode('JBSWY3DPEHPK3PXP', {
+    const totp = client.auth.generate2faCode('JBSWY3DPEHPK3PXP', {
       timestampMs: 59_000,
     });
     expect(totp.code).toMatch(/^\d{6}$/);
 
-    // Verify bound domain delegates through client.executor cleanly.
+    // Verify bound API facade delegates through client.executor cleanly.
     const spy = vi.spyOn(client.executor, 'execute').mockResolvedValue({
       operationKey: 'account.viewerProfile',
       docId: '1000000000000001',
@@ -86,7 +86,7 @@ describe('Phase 2 Gate 1 integration via createMetaGraph', () => {
       raw: { frames: [], mergedData: {}, errors: [] },
       healed: false,
     });
-    const profile = await client.domains.account.getProfileHeader('10001');
+    const profile = await client.account.scanProfileHeader('10001');
     expect(profile.name).toBe('Sample User');
     expect(spy).toHaveBeenCalledWith(
       'account.viewerProfile',
@@ -115,22 +115,22 @@ describe('Phase 2 Gate 1 integration via createMetaGraph', () => {
       drivers: { page: customPage },
     });
 
-    expect(customClient.domains.auth.resolveDefaultCookieDomain()).toBe('.example.test');
-    const parsed = customClient.domains.auth.parseCookieString({ cookieString: 'custom_uid=42' });
+    expect(customClient.auth.resolveDefaultCookieDomain()).toBe('.example.test');
+    const parsed = customClient.auth.parseCookieString({ cookieString: 'custom_uid=42' });
     expect(parsed[0]?.domain).toBe('.example.test');
 
-    await customClient.domains.auth.applyCookiesToPage(customPage, 'custom_uid=42');
+    await customClient.auth.applyCookiesToPage(customPage, 'custom_uid=42');
     expect(storedCookies[0]?.domain).toBe('.example.test');
-    expect(await customClient.domains.auth.isSessionAuthenticated(customPage)).toBe(true);
+    expect(await customClient.auth.isLoggedIn(customPage)).toBe(true);
 
     const otherProfile = mergeWireProfile({ cookies: { userId: 'other_uid' } });
     expect(
-      await customClient.domains.auth.isSessionAuthenticated(customPage, { profile: otherProfile }),
+      await customClient.auth.isLoggedIn(customPage, { profile: otherProfile }),
     ).toBe(false);
-    expect(customClient.domains.auth.resolveDefaultCookieDomain(otherProfile)).toBe('.example.invalid');
+    expect(customClient.auth.resolveDefaultCookieDomain(otherProfile)).toBe('.example.invalid');
   });
 
-  it('loads all bundled Phase 3 operations and exposes bound groups/pages/friends/business/recovery/livestream domains', async () => {
+  it('loads all bundled Phase 3 operations and exposes bound group/page/friend/business/recovery/livestream APIs', async () => {
     const client = await createMetaGraph({
       session: {
         cookies: `${DEFAULT_WIRE_PROFILE.cookies.userId}=10001; ${DEFAULT_WIRE_PROFILE.cookies.sessionSecret}=sec`,
@@ -148,18 +148,18 @@ describe('Phase 2 Gate 1 integration via createMetaGraph', () => {
       expect(client.registry.has(key)).toBe(true);
     }
 
-    expect(typeof client.domains.groups.validateGroupIdentifier).toBe('function');
-    expect(typeof client.domains.pages.listManaged).toBe('function');
-    expect(typeof client.domains.friends.listFriends).toBe('function');
-    expect(typeof client.domains.business.summarizeQuality).toBe('function');
-    expect(typeof client.domains.recovery.detectFlow).toBe('function');
-    expect(typeof client.domains.livestream.create).toBe('function');
+    expect(typeof client.group.validateGroupId).toBe('function');
+    expect(typeof client.page.scanManagedPages).toBe('function');
+    expect(typeof client.friend.scanFriends).toBe('function');
+    expect(typeof client.business.summarizeQuality).toBe('function');
+    expect(typeof client.recovery.detectFlow).toBe('function');
+    expect(typeof client.livestream.createLivestream).toBe('function');
 
-    expect(client.domains.groups.validateGroupIdentifier('tech.community_01')).toBe('tech.community_01');
-    const summary = client.domains.business.summarizeQuality({ status: 'ACTIVE' }, 1_700_000_000_000, '991122');
+    expect(client.group.validateGroupId('tech.community_01')).toBe('tech.community_01');
+    const summary = client.business.summarizeQuality({ status: 'ACTIVE' }, 1_700_000_000_000, '991122');
     expect(summary.businessId).toBe('991122');
     expect(summary.status).toBe('active');
-    expect(client.domains.recovery.detectFlow('https://web.example.invalid/checkpoint/locked').flow).toBe('account_lock');
+    expect(client.recovery.detectFlow('https://web.example.invalid/checkpoint/locked').flow).toBe('account_lock');
 
     const execSpy = vi.spyOn(client.executor, 'execute').mockResolvedValue({
       operationKey: 'livestream.create',
@@ -174,7 +174,7 @@ describe('Phase 2 Gate 1 integration via createMetaGraph', () => {
       raw: { frames: [], mergedData: {}, errors: [] },
       healed: false,
     });
-    const broadcast = await client.domains.livestream.create({ title: 'Demo live' });
+    const broadcast = await client.livestream.createLivestream({ title: 'Demo live' });
     expect(broadcast.videoId).toBe('live-1');
     expect(execSpy).toHaveBeenCalledWith('livestream.create', expect.any(Object), undefined);
   });

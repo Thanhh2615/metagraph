@@ -1,4 +1,3 @@
-import { MetaGraphError } from '../../core/protocol/errors.js';
 import { isRecord, readString } from '../../core/utils/guard.js';
 import {
   type ConnectionSlice,
@@ -6,6 +5,7 @@ import {
   type DomainContext,
   extractConnection,
   readPath,
+  requireActorId,
   requireNonEmpty,
   requirePositiveId,
   toExecuteOptions,
@@ -33,12 +33,7 @@ const FRIEND_CONNECTION_PATHS = [
 
 /** Resolves explicit or active session actor ID for friend operations. */
 export function resolveFriendsActorId(ctx: DomainContext, options?: DomainCallOptions): string {
-  const candidate = options?.expectedActorId ?? options?.actorId ?? ctx.session?.getActiveActorId();
-  if (candidate !== undefined && candidate.trim().length > 0) return candidate.trim();
-  throw new MetaGraphError({
-    category: 'validation',
-    message: 'Active actorId is required for friend operations',
-  });
+  return requireActorId(ctx, options, options?.expectedActorId ?? options?.actorId, 'friend');
 }
 
 function makePaginationArgs<T>(

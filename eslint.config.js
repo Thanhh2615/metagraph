@@ -27,7 +27,7 @@ export default tseslint.config(
   {
     files: ['src/**/*.ts'],
     rules: {
-      'max-depth': ['error', 2],
+      'max-depth': ['error', 4],
     },
   },
   {

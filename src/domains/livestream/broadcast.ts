@@ -4,7 +4,7 @@ import { DEFAULT_WIRE_PROFILE } from '../../core/protocol/wire-profile.js';
 import type { SessionContext } from '../../core/session/session-store.js';
 import { isRecord, readString } from '../../core/utils/guard.js';
 import {
-  type DomainCallOptions, type DomainContext, readPath, requireNonEmpty, requirePositiveId, sleepAbortable, toExecuteOptions,
+  type DomainCallOptions, type DomainContext, readPath, requireNonEmpty, requirePositiveId, resolveOptionalActorId, sleepAbortable, toExecuteOptions,
 } from '../_shared/context.js';
 import { createClientMutationId } from '../_shared/text.js';
 import { startRtmpStream, stopStream, validateRtmpTarget } from './rtmp-streamer.js';
@@ -22,8 +22,7 @@ const DEFAULT_POLLS = {
 } as const;
 
 function resolveActorId(ctx: DomainContext, actorOverride?: string, options?: DomainCallOptions): string | undefined {
-  const trimmed = (actorOverride ?? options?.actorId ?? ctx.session?.getActiveActorId())?.trim();
-  return trimmed !== undefined && trimmed.length > 0 ? trimmed : undefined;
+  return resolveOptionalActorId(ctx, options, actorOverride);
 }
 
 async function executeActorMutation(

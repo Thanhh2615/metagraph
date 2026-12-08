@@ -9,6 +9,7 @@ import {
   readPath,
   requireNonEmpty,
   requirePositiveId,
+  resolveOptionalActorId,
   toExecuteOptions,
 } from '../_shared/context.js';
 import { decodeFeedbackId, encodeFeedbackId, normalizeCommentIdentity } from '../_shared/feedback.js';
@@ -37,12 +38,6 @@ const CANONICAL_REACTIONS: readonly CanonicalReactionType[] = [
   'like', 'love', 'wow', 'haha', 'sorry', 'anger', 'support',
 ];
 const REACTOR_CONNECTION_PATHS = ['reactors', 'node.reactors'] as const;
-
-function resolveActorId(ctx: DomainContext, options?: DomainCallOptions): string | undefined {
-  const candidate = options?.actorId ?? options?.expectedActorId ?? ctx.session?.getActiveActorId();
-  const trimmed = typeof candidate === 'string' ? candidate.trim() : '';
-  return trimmed.length > 0 ? trimmed : undefined;
-}
 
 /** Resolves a reaction name, alias, or `'random'` into a canonical type and numeric ID. */
 export function resolveCanonicalReaction(
@@ -152,7 +147,7 @@ async function dispatchFeedbackReact(
   options?: DomainCallOptions,
 ): Promise<ReactionResult> {
   const clientMutationId = createClientMutationId();
-  const actorId = resolveActorId(ctx, options);
+  const actorId = resolveOptionalActorId(ctx, options);
   const variables = {
     scale: 1,
     useDefaultActor: false,

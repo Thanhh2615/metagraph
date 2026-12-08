@@ -36,7 +36,7 @@ import {
   searchVideos,
 } from '../../src/domains/posts/feed.js';
 import { MetaGraphError } from '../../src/core/protocol/errors.js';
-import { createPostsDomain } from '../../src/domains/posts/index.js';
+import { PostApi } from '../../src/api/content.api.js';
 import {
   deleteAllActivityPosts,
   deletePosts,
@@ -221,8 +221,17 @@ describe('domains/posts/publish', () => {
     expect(biz.postId).toBe('777111222');
     expect(captured.some((c) => c.friendlyName === 'BusinessComposerScheduledVideoMutation')).toBe(true);
 
+    const slugGroup = await publishGroupPost(ctx, { groupId: 'tech.community_01', message: 'Hi via slug' });
+    expect(slugGroup.postId).toBe('777111222');
+    const urlGroup = await publishGroupPost(ctx, {
+      groupId: 'https://web.example.invalid/groups/555444333/',
+      message: 'Hi via URL',
+    });
+    expect(urlGroup.postId).toBe('777111222');
+
     await expect(publishPersonalPost(ctx, { message: '   ' })).rejects.toMatchObject({ category: 'validation' });
-    await expect(publishGroupPost(ctx, { groupId: 'bad', message: 'Hi' })).rejects.toMatchObject({ category: 'validation' });
+    await expect(publishGroupPost(ctx, { groupId: 'invalid group!', message: 'Hi' })).rejects.toMatchObject({ category: 'validation' });
+    await expect(publishGroupPost(ctx, { groupId: '   ', message: 'Hi' })).rejects.toMatchObject({ category: 'validation' });
   });
 
   it('publishes stories, updates story privacy, and creates/cross-posts marketplace listings', async () => {
@@ -610,7 +619,7 @@ describe('domains/posts/manage and posts/index', () => {
     expect(await deleteAllActivityPosts(ctx)).toBe(true);
   });
 
-  it('supports marketplace info/seen/location, composer lookups, locale, and createPostsDomain facade', async () => {
+  it('supports marketplace info/seen/location, composer lookups, locale, and PostApi facade', async () => {
     const { ctx, captured } = await createPostsTestContext(async (config) => {
       const params = new URLSearchParams(String(config.data ?? ''));
       const friendly = params.get('req_friendly_name') ?? '';
@@ -687,10 +696,10 @@ describe('domains/posts/manage and posts/index', () => {
     await getLinkPreview(ctx, 'https://docs.example.invalid');
     await setLocale(ctx, 'en_US');
 
-    const facade = createPostsDomain(ctx);
-    expect(typeof facade.publishPersonalPost).toBe('function');
-    expect(typeof facade.publishReel).toBe('function');
-    expect(typeof facade.listFeed).toBe('function');
+    const facade = new PostApi(ctx);
+    expect(typeof facade.postToPersonal).toBe('function');
+    expect(typeof facade.postReel).toBe('function');
+    expect(typeof facade.scanFeed).toBe('function');
     expect(typeof facade.getPostInfo).toBe('function');
   });
 });

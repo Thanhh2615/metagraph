@@ -8,7 +8,8 @@ function createSubpathConfig(entry: Record<string, string>): Options {
     dts: true,
     clean: false,
     target: 'node20',
-    sourcemap: true,
+    sourcemap: false,
+    treeshake: true,
     splitting: false,
     external: ['ws', 'libsignal', 'fluent-ffmpeg', 'ffmpeg-static'],
     outExtension({ format }) {

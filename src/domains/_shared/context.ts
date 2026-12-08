@@ -51,7 +51,16 @@ export interface ConnectionSlice<T = Record<string, unknown>> {
   readonly totalCount?: number;
 }
 
+/** Options controlling shared HTTP 3xx redirect resolution (`followHttpRedirects`). */
+export interface FollowHttpRedirectsOptions {
+  readonly maxHops?: number;
+  readonly timeoutMs?: number;
+  readonly signal?: AbortSignal;
+  readonly fallbackToGet?: boolean;
+}
+
 const POSITIVE_ID_PATTERN = /^[1-9]\d*$/;
+const DEFAULT_MAX_REDIRECT_HOPS = 5;
 const COMPACT_COUNT_PATTERN = /([\d.,]+)(?:\s*([KMBT])(?![a-z]))?/i;
 const COMMA_THOUSANDS_PATTERN = /^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/;
 const DOT_THOUSANDS_PATTERN = /^\d{1,3}(?:\.\d{3}){2,}$/;
@@ -84,6 +93,106 @@ export function requireNonEmpty(value: string, fieldName: string): string {
   const trimmed = typeof value === 'string' ? value.trim() : '';
   if (trimmed.length === 0) throw new MetaGraphError({ category: 'validation', message: `${fieldName} must not be empty` });
   return trimmed;
+}
+
+/** Resolves an optional actor ID from an explicit override, `DomainCallOptions`, or active session. */
+export function resolveOptionalActorId(
+  ctx: DomainContext,
+  options?: DomainCallOptions,
+  explicitId?: string,
+): string | undefined {
+  const candidate =
+    explicitId ?? options?.actorId ?? options?.expectedActorId ?? ctx.session?.getActiveActorId();
+  const trimmed = typeof candidate === 'string' ? candidate.trim() : '';
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+/** Resolves a required actor ID or throws `MetaGraphError(validation)` when unavailable. */
+export function requireActorId(
+  ctx: DomainContext,
+  options?: DomainCallOptions,
+  fallbackId?: string,
+  scope = 'domain',
+): string {
+  const resolved = resolveOptionalActorId(ctx, options, fallbackId);
+  if (resolved !== undefined) return resolved;
+  throw new MetaGraphError({
+    category: 'validation',
+    message: `Active actorId is required for ${scope} operations`,
+  });
+}
+
+/** Validates and parses an `http:` or `https:` URL string (with optional base URL). */
+export function parseHttpUrl(rawUrl: string, fieldName = 'url', baseUrl?: string): URL {
+  const clean = requireNonEmpty(rawUrl, fieldName);
+  let parsed: URL;
+  try {
+    parsed = baseUrl !== undefined ? new URL(clean, baseUrl) : new URL(clean);
+  } catch (cause: unknown) {
+    throw new MetaGraphError({ category: 'validation', message: `Invalid URL for ${fieldName}`, cause });
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new MetaGraphError({ category: 'validation', message: `Unsupported URL protocol '${parsed.protocol}'` });
+  }
+  return parsed;
+}
+
+/** Extracts the first HTTP `location` header string from normalized response headers. */
+export function readLocationHeader(
+  headers: Readonly<Record<string, string | readonly string[] | undefined>> | undefined,
+): string | undefined {
+  const raw = headers?.['location'];
+  if (typeof raw === 'string') return raw.trim().length > 0 ? raw : undefined;
+  if (Array.isArray(raw) && typeof raw[0] === 'string' && raw[0].trim().length > 0) return raw[0];
+  return undefined;
+}
+
+/** Follows HTTP 3xx redirects via `HEAD` with transient retries, optionally falling back once to `GET`. */
+export async function followHttpRedirects(
+  ctx: DomainContext,
+  url: string,
+  options?: FollowHttpRedirectsOptions,
+): Promise<string> {
+  if (ctx.http === undefined) {
+    throw new MetaGraphError({ category: 'validation', message: 'HttpTransport is required for resolveRedirectUrl' });
+  }
+  const startUrl = parseHttpUrl(url, 'url').href;
+  const maxHops =
+    options?.maxHops !== undefined && Number.isFinite(options.maxHops) && options.maxHops >= 1
+      ? Math.floor(options.maxHops)
+      : DEFAULT_MAX_REDIRECT_HOPS;
+  const reqOpts = {
+    ...(options?.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
+    ...(options?.signal !== undefined ? { signal: options.signal } : {}),
+  };
+
+  try {
+    let current = startUrl;
+    for (let hop = 0; hop < maxHops; hop += 1) {
+      const res = await ctx.http.requestRaw({
+        method: 'HEAD',
+        url: current,
+        maxRedirects: 0,
+        retryTransient: true,
+        ...reqOpts,
+      });
+      const location = res.status >= 300 && res.status < 400 ? readLocationHeader(res.headers) : undefined;
+      if (location === undefined) return current;
+      const next = parseHttpUrl(location, 'location', current).href;
+      if (next === current) return current;
+      current = next;
+    }
+    return current;
+  } catch (error: unknown) {
+    if (options?.fallbackToGet !== true) throw error;
+    const fallback = await ctx.http.requestRaw({
+      method: 'GET',
+      url: startUrl,
+      maxRedirects: maxHops,
+      ...reqOpts,
+    });
+    return fallback.finalUrl ?? startUrl;
+  }
 }
 
 /** Validates and returns a positive integer string ID, throwing `MetaGraphError(validation)` otherwise. */

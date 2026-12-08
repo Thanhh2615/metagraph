@@ -19,8 +19,6 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 12
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -28,19 +26,29 @@ jobs:
           node-version: 22
           cache: pnpm
 
+      - name: Verify tag matches package.json version
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          echo "Tag version: ${TAG_VERSION}, package.json version: ${PKG_VERSION}"
+          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version ${PKG_VERSION}"
+            exit 1
+          fi
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Build & validate registry
+        run: |
+          pnpm run build
+          node dist/cli/index.js validate ./registry
 
       - name: Verify (typecheck, lint, test)
         run: |
           pnpm run typecheck
           pnpm run lint
           pnpm test
-
-      - name: Build & validate registry
-        run: |
-          pnpm run build
-          node dist/cli/index.js validate ./registry
 
       - name: Pack tarball and checksums
         run: |

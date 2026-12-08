@@ -205,7 +205,7 @@ describe('manifest-loader', () => {
     const second = await syncRemoteOverride({
       url: 'https://registry.example.test/override.json',
       cacheFile,
-      etag: first.etag,
+      ...(first.etag !== undefined ? { etag: first.etag } : {}),
       fetcher,
       now: () => 20_000,
     });

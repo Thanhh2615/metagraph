@@ -1,4 +1,5 @@
 import { MetaGraphError } from '../../core/protocol/errors.js';
+import { DEFAULT_WIRE_PROFILE, type WireProfile } from '../../core/protocol/wire-profile.js';
 import type { ExecutionResult } from '../../core/transport/graph-executor.js';
 import { isRecord, readString, toFiniteNumber } from '../../core/utils/guard.js';
 import {
@@ -71,6 +72,51 @@ function fromResolverOutput(
     encryptedTracking: resolved.encryptedTracking ?? base.encryptedTracking ?? '',
     url: resolved.url ?? base.url ?? '',
   });
+}
+
+/**
+ * Checks whether `currentUrl` already points to the target comment permalink or query parameters
+ * under trusted hosts (defaults to `profile.origins.web` hostname) to skip redundant page navigation.
+ */
+export function isCurrentCommentTargetUrl(
+  currentUrl: string | undefined | null,
+  identity: { readonly parentId: string; readonly commentId: string; readonly permalink?: string },
+  options?: { readonly allowedHosts?: readonly string[]; readonly profile?: WireProfile },
+): boolean {
+  if (typeof currentUrl !== 'string' || currentUrl.trim().length === 0) return false;
+  try {
+    const parsed = new URL(currentUrl);
+    if (parsed.protocol !== 'https:') return false;
+    const defaultHost = new URL((options?.profile ?? DEFAULT_WIRE_PROFILE).origins.web).hostname.toLowerCase();
+    const allowedHosts = new Set(
+      (options?.allowedHosts !== undefined && options.allowedHosts.length > 0
+        ? options.allowedHosts
+        : [defaultHost]
+      ).map((host) => host.trim().toLowerCase()),
+    );
+    if (!allowedHosts.has(parsed.hostname.toLowerCase())) return false;
+    const stripSlash = (value: string): string => value.replace(/\/+$/, '') || '/';
+    if (identity.permalink !== undefined && identity.permalink.length > 0) {
+      const target = new URL(identity.permalink);
+      return (
+        parsed.origin === target.origin &&
+        stripSlash(parsed.pathname) === stripSlash(target.pathname) &&
+        parsed.search === target.search
+      );
+    }
+    const matchedComment =
+      parsed.searchParams.get('comment_id') === identity.commentId ||
+      parsed.searchParams.get('reply_comment_id') === identity.commentId;
+    if (!matchedComment) return false;
+    if (identity.parentId.length === 0) return true;
+    const segments = parsed.pathname.split('/').filter(Boolean);
+    return (
+      segments.includes(identity.parentId) ||
+      ['story_id', 'post_id', 'item_id', 'v', 'id'].some((key) => parsed.searchParams.get(key) === identity.parentId)
+    );
+  } catch {
+    return false;
+  }
 }
 
 /** Resolves a post ID, feedback token, or optional callback result into normalized feedback target metadata. */

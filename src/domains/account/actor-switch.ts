@@ -1,7 +1,8 @@
 import { isCheckpointSignal, MetaGraphError } from '../../core/protocol/errors.js';
-import { DEFAULT_WIRE_PROFILE } from '../../core/protocol/wire-profile.js';
+import { DEFAULT_WIRE_PROFILE, type WireProfile } from '../../core/protocol/wire-profile.js';
+import type { PageCookie } from '../../core/session/cookie-jar.js';
 import type { DomainContext } from '../_shared/context.js';
-import { requirePositiveId, toExecuteOptions } from '../_shared/context.js';
+import { readLocationHeader, requirePositiveId, toExecuteOptions } from '../_shared/context.js';
 import type { SwitchActorOptions, SwitchActorResult } from './types.js';
 
 function isAbortedError(error: unknown): boolean {
@@ -13,9 +14,10 @@ async function tryGraphqlSwitch(
   targetActorId: string,
   options: SwitchActorOptions,
 ): Promise<boolean> {
+  const opKey = options.operationKey?.trim() || 'account.switchProfile';
   try {
     const res = await ctx.executor.execute<unknown>(
-      'account.switchProfile',
+      opKey,
       { profile_id: targetActorId },
       toExecuteOptions(options),
     );
@@ -24,11 +26,6 @@ async function tryGraphqlSwitch(
     if (isAbortedError(error)) throw error;
     return false;
   }
-}
-
-function readLocationHeader(headers: Readonly<Record<string, string | readonly string[] | undefined>> | undefined): string | undefined {
-  const loc = headers?.['location'];
-  return typeof loc === 'string' ? loc : Array.isArray(loc) && typeof loc[0] === 'string' ? loc[0] : undefined;
 }
 
 function isAuthOrCheckpointRedirect(locationOrUrl: string | undefined): boolean {
@@ -69,7 +66,9 @@ async function tryRestSwitch(
       ...(options.signal !== undefined ? { signal: options.signal } : {}),
     });
     if (raw.status < 200 || raw.status >= 400) return false;
-    if (raw.status >= 300 && isAuthOrCheckpointRedirect(readLocationHeader(raw.headers) ?? raw.finalUrl)) return false;
+    if (raw.status >= 300 && isAuthOrCheckpointRedirect(readLocationHeader(raw.headers) ?? raw.finalUrl)) {
+      return false;
+    }
     if (isAuthOrCheckpointRedirect(raw.finalUrl)) return false;
     const setCookie = raw.headers?.['set-cookie'];
     if (typeof setCookie === 'string') ctx.session.mergeSetCookieHeaders([setCookie]);
@@ -79,6 +78,45 @@ async function tryRestSwitch(
     if (isAbortedError(error)) throw error;
     return false;
   }
+}
+
+function readActorFromCookies(cookies: readonly PageCookie[], profile: WireProfile): string | undefined {
+  const actorCookie = cookies.find((c) => c.name === profile.cookies.activeActorId)?.value.trim();
+  if (actorCookie !== undefined && actorCookie.length > 0) return actorCookie;
+  const userCookie = cookies.find((c) => c.name === profile.cookies.userId)?.value.trim();
+  return userCookie !== undefined && userCookie.length > 0 ? userCookie : undefined;
+}
+
+function isOnSwitchFallbackRoute(currentUrl: string, fallbackPath: string): boolean {
+  if (currentUrl.length === 0) return false;
+  const normalizedFallback = fallbackPath.replace(/\/+$/, '');
+  if (normalizedFallback.length === 0) return false;
+  try {
+    const pathname = new URL(currentUrl).pathname.replace(/\/+$/, '');
+    return pathname === normalizedFallback || pathname.startsWith(`${normalizedFallback}/`);
+  } catch {
+    return currentUrl.includes(normalizedFallback);
+  }
+}
+
+async function readPageUrlSafe(ctx: DomainContext): Promise<string> {
+  if (typeof ctx.page?.url !== 'function') return '';
+  try {
+    return String(await ctx.page.url());
+  } catch {
+    return '';
+  }
+}
+
+async function syncAndCheckBrowserActor(
+  ctx: DomainContext,
+  profile: WireProfile,
+  targetActorId: string,
+): Promise<boolean> {
+  if (ctx.page === undefined) return false;
+  const cookies = await ctx.page.cookies();
+  if (cookies.length > 0) ctx.session?.updateCookies(cookies);
+  return readActorFromCookies(cookies, profile) === targetActorId;
 }
 
 async function tryBrowserNavigationSwitch(
@@ -94,12 +132,26 @@ async function tryBrowserNavigationSwitch(
     });
   }
   const profile = ctx.profile ?? DEFAULT_WIRE_PROFILE;
+  const navOpts = options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : undefined;
   const targetUrl = `${profile.origins.web}${profile.paths.pageSwitchFallback}?page_id=${encodeURIComponent(targetActorId)}`;
-  await ctx.page.goto(targetUrl, options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : undefined);
-  return true;
+  await ctx.page.goto(targetUrl, navOpts);
+
+  const intermediateUrl = await readPageUrlSafe(ctx);
+  if (isAuthOrCheckpointRedirect(intermediateUrl)) return false;
+
+  const stuckOnSwitchRoute = isOnSwitchFallbackRoute(intermediateUrl, profile.paths.pageSwitchFallback);
+  if (!stuckOnSwitchRoute && (await syncAndCheckBrowserActor(ctx, profile, targetActorId))) {
+    return true;
+  }
+
+  // Exit the switch interstitial route and re-verify active actor cookies on the main origin.
+  await ctx.page.goto(`${profile.origins.web}/`, navOpts);
+  const finalUrl = await readPageUrlSafe(ctx);
+  if (isAuthOrCheckpointRedirect(finalUrl)) return false;
+  return syncAndCheckBrowserActor(ctx, profile, targetActorId);
 }
 
-/** Switches active actor context via GraphQL mutation, REST controller fallback, or optional browser navigation. */
+/** Switches active actor context via GraphQL mutation, REST controller fallback, or verified browser navigation. */
 export async function switchActor(
   ctx: DomainContext,
   options: SwitchActorOptions,

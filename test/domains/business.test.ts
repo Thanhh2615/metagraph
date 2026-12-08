@@ -40,7 +40,7 @@ import {
   removePages,
   renameBusiness,
 } from '../../src/domains/business/assets.js';
-import { createBusinessDomain } from '../../src/domains/business/index.js';
+import { BusinessApi } from '../../src/api/business-ops.api.js';
 
 async function createBusinessTestContext(adapterImpl: AxiosAdapter, mailInbox?: MailInbox) {
   const profile = mergeWireProfile();
@@ -459,10 +459,10 @@ describe('domains/business/assets and facade', () => {
     // listOwnedPages + listDisabledPages + loadOverview(1x) = 3 calls (never 4)
     expect(ownedGetCount).toBe(3);
 
-    const facade = createBusinessDomain(ctx);
+    const facade = new BusinessApi(ctx);
     expect(typeof facade.getToken).toBe('function');
     expect(typeof facade.summarizeQuality).toBe('function');
-    expect(typeof facade.loadOverview).toBe('function');
+    expect(typeof facade.loadBusinessOverview).toBe('function');
 
     const knownPresets = new Set(Object.keys(relayFlagsDoc.presets));
     const manifest = validateManifestDocument(businessManifestDoc, knownPresets);

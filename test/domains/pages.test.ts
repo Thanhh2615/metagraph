@@ -56,7 +56,7 @@ import {
   removeAdmin,
   respondAdminInvite,
 } from '../../src/domains/pages/roles.js';
-import { createPagesDomain } from '../../src/domains/pages/index.js';
+import { PageApi } from '../../src/api/page.api.js';
 
 interface CapturedCall {
   readonly url: string;
@@ -446,10 +446,10 @@ describe('domains/pages/roles and facade', () => {
     expect(removed.success).toBe(true);
     expect(mailInbox.waitForMessage).toHaveBeenCalledTimes(1);
 
-    const facade = createPagesDomain(ctx);
-    expect(typeof facade.listManaged).toBe('function');
-    expect(typeof facade.inviteAdmin).toBe('function');
-    expect(typeof facade.switchTo).toBe('function');
+    const facade = new PageApi(ctx);
+    expect(typeof facade.scanManagedPages).toBe('function');
+    expect(typeof facade.inviteAdminPage).toBe('function');
+    expect(typeof facade.switchToPage).toBe('function');
 
     const knownPresets = new Set(Object.keys(relayFlagsDoc.presets));
     const manifest = validateManifestDocument(pagesManifestDoc, knownPresets);

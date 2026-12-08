@@ -17,7 +17,7 @@
 <p align="center">
   <a href="#installation">Installation</a> &middot;
   <a href="#quick-start">Quick Start</a> &middot;
-  <a href="#web-domains-clientdomains">Domains</a> &middot;
+  <a href="#web-domains--top-level-apis">Domains</a> &middot;
   <a href="docs/README.md">Docs</a> &middot;
   <a href="docs/api-reference.md">API Reference</a> &middot;
   <a href="docs/cli-reference.md">CLI</a> &middot;
@@ -45,7 +45,7 @@ Persisted GraphQL/Relay clients routinely break when upstream services rotate `d
 
 ## Key Features
 
-- **12 Typed Web Domains (`client.domains`):** Batteries-included workflows across `auth`, `account`, `media`, `posts`, `comments`, `interactions`, `groups`, `pages`, `friends`, `business`, `recovery`, and `livestream` backed by `232` declarative operations (`registry/web/*.json`). See [Web Domains Guide](docs/domains.md).
+- **16 Top-Level OOP APIs & 12 Web Domain Namespaces:** Batteries-included workflows exposed directly on `client` (`auth`, `account`, `setting`, `upload`, `post`, `comment`, `reaction`, `share`, `story`, `group`, `page`, `friend`, `business`, `recovery`, `livestream`, `utils`) plus standalone tree-shakeable domain functions accepting `client.domainContext`, backed by `232` declarative operations (`registry/web/*.json`). See [Web Domains Guide](docs/domains.md).
 - **Headless Mobile & E2EE Subpaths:** Opt-in `metagraph/mobile` (RSA+AES password encryption, lazy device catalogs, ranked stop latch, TOCTOU-safe uploads) and `metagraph/e2ee` (`Noise_XX_25519_AESGCM_SHA256`, binary XML codec, Encrypt-then-MAC media, `0o600` device state, lazy `ws`/`libsignal` peers). See [Mobile & E2EE Guide](docs/mobile-and-e2ee.md).
 - **Unified Transport & Self-Healing Registry:** Execute via `HttpTransport`, `BrowserTransport`, or `auto` routing over a 3-layer manifest store (`runtime > local/remote ETag override > bundled`) with single-flight `LiveDiscovery` recovery strictly on pre-execution drift (`stale_operation` / `schema_drift`).
 - **Actor-Safe Session & Protocol Engine:** Separate account UID from active actor ID, validate `expectedActorId` pre- and post-fetch, isolate `{ anonymous: true }` requests cleanly, strip anti-hijack prefixes safely (blocking `__proto__`/`constructor`/`prototype`), and surface a 12-category `MetaGraphError` taxonomy.
@@ -66,13 +66,13 @@ Install directly from a [GitHub Release](https://github.com/Thanhh2615/metagraph
 
 ```bash
 # pnpm (recommended)
-pnpm add https://github.com/Thanhh2615/metagraph/releases/download/v0.2.0/metagraph-0.2.0.tgz
+pnpm add https://github.com/Thanhh2615/metagraph/releases/download/v0.3.0/metagraph-0.3.0.tgz
 
 # npm
-npm install https://github.com/Thanhh2615/metagraph/releases/download/v0.2.0/metagraph-0.2.0.tgz
+npm install https://github.com/Thanhh2615/metagraph/releases/download/v0.3.0/metagraph-0.3.0.tgz
 
 # yarn
-yarn add https://github.com/Thanhh2615/metagraph/releases/download/v0.2.0/metagraph-0.2.0.tgz
+yarn add https://github.com/Thanhh2615/metagraph/releases/download/v0.3.0/metagraph-0.3.0.tgz
 ```
 
 Every GitHub Release attaches a `SHA256SUMS.txt` file for tarball verification. To build from source instead:
@@ -87,7 +87,9 @@ Dual ESM and CommonJS imports are supported across `metagraph`, `metagraph/mobil
 
 ---
 
-## Web Domains (`client.domains`)
+## Web Domains & Top-Level APIs
+
+`MetaGraph` binds 16 top-level `*Api` modules directly to `client.domainContext`. All 12 domain namespaces are also exported from `'metagraph'` as standalone functions `fn(client.domainContext, ...)`.
 
 | Domain | Scope & Highlights | Guide |
 | --- | --- | --- |
@@ -110,7 +112,7 @@ Dual ESM and CommonJS imports are supported across `metagraph`, `metagraph/mobil
 
 ### 1. Execute top-level API methods or raw persisted operations
 
-`MetaGraph.create(...)` (or `createMetaGraph(...)`) exposes 16 familiar top-level OOP APIs (`client.auth`, `client.account`, `client.post`, `client.group`, etc.). The underlying `client.domains.*` facades remain available for backwards compatibility.
+`MetaGraph.create(...)` (or `createMetaGraph(...)`) exposes 16 top-level OOP APIs (`client.auth`, `client.account`, `client.post`, `client.group`, etc.) directly over `client.domainContext`. For tree-shakeable functional calls, import any of the 12 domain namespaces from `'metagraph'` and pass `client.domainContext`.
 
 ```ts
 import { MetaGraph } from 'metagraph';
@@ -190,7 +192,7 @@ export const pageDriver: PageDriver = {
 
 ```mermaid
 flowchart LR
-    Caller["Caller / client.domains"] --> Exec["GraphExecutor"]
+    Caller["Caller / client.<api>"] --> Exec["GraphExecutor"]
     Exec --> Reg["OperationRegistry\n(Runtime > Override > Bundled)"]
     Exec --> Sess["SessionStore\n(CookieJar + Actor Guard + TTL)"]
     Exec --> Seam{"TransportAdapter Seam\n(http | browser | auto)"}
@@ -209,16 +211,16 @@ flowchart LR
 
 | Entrypoint | Format | Output | Declarations |
 | --- | --- | --- | --- |
-| `metagraph` | ESM (`import`) | `dist/index.js` (`631.43 KB`) | `dist/index.d.ts` (`319.70 KB`) |
-| `metagraph` | CJS (`require`) | `dist/index.cjs` (`637.69 KB`) | `dist/index.d.cts` (`319.70 KB`) |
-| `metagraph/mobile` | ESM (`import`) | `dist/mobile/index.js` (`107.38 KB`) | `dist/mobile/index.d.ts` (`34.09 KB`) |
-| `metagraph/mobile` | CJS (`require`) | `dist/mobile/index.cjs` (`112.02 KB`) | `dist/mobile/index.d.cts` (`34.09 KB`) |
-| `metagraph/e2ee` | ESM (`import`) | `dist/e2ee/index.js` (`145.08 KB`) | `dist/e2ee/index.d.ts` (`48.60 KB`) |
-| `metagraph/e2ee` | CJS (`require`) | `dist/e2ee/index.cjs` (`151.10 KB`) | `dist/e2ee/index.d.cts` (`48.60 KB`) |
+| `metagraph` | ESM (`import`) | `dist/index.js` (`617.27 KB`) | `dist/index.d.ts` (`290.19 KB`) |
+| `metagraph` | CJS (`require`) | `dist/index.cjs` (`620.89 KB`) | `dist/index.d.cts` (`290.19 KB`) |
+| `metagraph/mobile` | ESM (`import`) | `dist/mobile/index.js` (`107.22 KB`) | `dist/mobile/index.d.ts` (`34.07 KB`) |
+| `metagraph/mobile` | CJS (`require`) | `dist/mobile/index.cjs` (`108.99 KB`) | `dist/mobile/index.d.cts` (`34.07 KB`) |
+| `metagraph/e2ee` | ESM (`import`) | `dist/e2ee/index.js` (`145.89 KB`) | `dist/e2ee/index.d.ts` (`48.54 KB`) |
+| `metagraph/e2ee` | CJS (`require`) | `dist/e2ee/index.cjs` (`148.47 KB`) | `dist/e2ee/index.d.cts` (`48.54 KB`) |
 | `metagraph/cli` | ESM binary (`metagraph`) | `dist/cli/index.js` (`52.46 KB`) | — |
 
 - **Runtime dependencies (4):** `axios`, `form-data`, `https-proxy-agent`, `socks-proxy-agent`
-- **Optional peer dependencies:** `ws`, `libsignal` (for `metagraph/e2ee` default socket/Signal peers), `fluent-ffmpeg`, `ffmpeg-static` (for `client.domains.livestream` default RTMP streaming)
+- **Optional peer dependencies:** `ws`, `libsignal` (for `metagraph/e2ee` default socket/Signal peers), `fluent-ffmpeg`, `ffmpeg-static` (for `client.livestream` default RTMP streaming)
 
 ---
 
@@ -244,7 +246,7 @@ Browse the full documentation hub at [docs/README.md](docs/README.md):
 | Section | Guide | Covers |
 | --- | --- | --- |
 | **Tutorial** | [Getting Started](docs/getting-started.md) | 5-minute setup, full production config, offline testing with fakes |
-| **Guide** | [Web Domains](docs/domains.md) | All 12 `client.domains` modules, signatures, options, and strict TS examples |
+| **Guide** | [Web Domains](docs/domains.md) | All 12 web domain namespaces & 16 `client.<api>` facades, signatures, and strict TS examples |
 | **Guide** | [Mobile & E2EE](docs/mobile-and-e2ee.md) | `metagraph/mobile`, `metagraph/e2ee`, password/media crypto, optional peers |
 | **Guide** | [Wire Profile](docs/wire-profile.md) | `WireProfile`, `MobileWireProfile`, `E2EEWireProfile` defaults & overrides |
 | **Guide** | [Registry & Discovery](docs/registry-and-discovery.md) | `OperationSpec` schema, merge order, ETag + TTL sync, `LiveDiscovery` |
@@ -259,8 +261,8 @@ Browse the full documentation hub at [docs/README.md](docs/README.md):
 ## Development
 
 ```bash
-pnpm run typecheck   # Strict tsc --noEmit (exactOptionalPropertyTypes, noUncheckedIndexedAccess)
-pnpm run lint        # ESLint 9 (max-depth: 2, zero any, no-console in core/registry/domains/mobile/e2ee)
+pnpm run typecheck   # Strict tsc --noEmit on src/ and test/ (tsconfig.test.json)
+pnpm run lint        # ESLint 9 (max-depth: 4, zero any, no-console in core/registry/domains/mobile/e2ee)
 pnpm test            # Vitest unit & contract test suite (100% offline, fake adapters)
 pnpm run build       # Dual ESM/CJS bundle, .d.ts/.d.cts declarations, and CLI binary
 ```

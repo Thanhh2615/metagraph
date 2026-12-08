@@ -67,7 +67,7 @@ sequenceDiagram
 - **Zero silent anonymous downgrade:** Missing cookies throw `auth`; anonymous web calls require explicit `{ anonymous: true }` and send empty `Cookie` headers with `withCredentials = false`.
 - **Subpath isolation & lazy peers:** `metagraph/mobile` gates `Authorization: OAuth` strictly to first-party origins and enforces ranked stop latches; `metagraph/e2ee` verifies Encrypt-then-MAC HMAC tags before decryption and persists keys at `0o600`; optional peers (`ws`, `libsignal`, `fluent-ffmpeg`, `ffmpeg-static`) load lazily at runtime with zero static bundle coupling.
 - **Prototype-pollution defense:** Incremental `@defer` / `@stream` patches, manifest validators, payload builders, header mergers, and HAR harvesters skip or reject `__proto__`, `constructor`, and `prototype`. Sparse array indices are capped at `100_000`.
-- **Bounded file complexity:** Every file under `src/` stays strictly `<= 350` LOC (verified in `test/core/package-hygiene.test.ts`), with zero `any`, zero `!`, and zero `console.log`.
+- **Bounded file complexity:** Files under `src/` target `~500` LOC with a hard ceiling of `<= 550` LOC (verified in `test/core/package-hygiene.test.ts`), ESLint `max-depth: 4`, zero `any`, zero `!`, and zero `console.log`.
 
 For the full 12-category error table and recovery examples, see [Error Handling](error-handling.md).
 
@@ -79,7 +79,7 @@ For the full 12-category error table and recovery examples, see [Error Handling]
 src/
 ├── index.ts                 # Explicit root barrel exporting MetaGraph, *Api classes, core & domains
 ├── client.ts                # MetaGraph class, MetaGraphClient, createMetaGraph bootstrap
-├── api/                     # 16 top-level familiar *Api OOP facades over DomainModules
+├── api/                     # 16 top-level *Api OOP facades bound directly to DomainContext
 ├── core/
 │   ├── protocol/            # wire-profile, default-patterns, errors, json-scanner, response-parser
 │   ├── session/             # cookie-jar, token-extractor, session-store

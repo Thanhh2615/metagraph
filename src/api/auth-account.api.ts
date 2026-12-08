@@ -2,10 +2,10 @@ import type { WireProfile } from '../core/protocol/wire-profile.js';
 import type { PageCookie } from '../core/session/cookie-jar.js';
 import type { PageDriver } from '../core/transport/contracts.js';
 import type { TotpOptions } from '../core/utils/totp.js';
-import type { DomainCallOptions } from '../domains/_shared/context.js';
+import type { DomainCallOptions, DomainContext } from '../domains/_shared/context.js';
 import type { PaginateCursorResult } from '../domains/_shared/pagination.js';
+import * as accountFn from '../domains/account/index.js';
 import type {
-  AccountDomain,
   BasicFriendEntry,
   BulkRouteTokenOptions,
   ChangePasswordOptions,
@@ -35,9 +35,9 @@ import type {
   UpdateNameInput,
   UpdateWorkOptions,
 } from '../domains/account/index.js';
+import * as authFn from '../domains/auth/index.js';
 import type {
   ApplyCookiesOptions,
-  AuthDomain,
   CheckpointDetectionResult,
   CheckpointPatternRule,
   CheckLiveUidsOptions,
@@ -65,215 +65,224 @@ function buildLogoutAllOptions(options?: DomainCallOptions): DomainCallOptions &
   };
 }
 
-/** Familiar authentication, cookie, checkpoint, and 2FA API wrapper over `AuthDomain`. */
+/** Authentication, cookie, checkpoint, and 2FA API bound directly to `DomainContext`. */
 export class AuthApi {
-  readonly #auth: AuthDomain;
-  public constructor(auth: AuthDomain) { this.#auth = auth; }
+  readonly #ctx: DomainContext;
+  public constructor(ctx: DomainContext) { this.#ctx = ctx; }
 
   public startLogin(options?: LoginFlowOptions): Promise<LoginResult> {
-    return this.#auth.startLogin(options);
+    return authFn.startLogin(this.#ctx, options);
   }
   public loginWithCookies(options?: LoginFlowOptions): Promise<LoginResult> {
-    return this.#auth.loginWithCookies(options);
+    return authFn.loginWithCookies(this.#ctx, options);
   }
   public loginWithCredentials(options?: LoginFlowOptions): Promise<LoginResult> {
-    return this.#auth.loginWithCredentials(options);
+    return authFn.loginWithCredentials(this.#ctx, options);
   }
   public isLoggedIn(page: PageDriver, options?: SessionAuthCheckOptions): Promise<boolean> {
-    return this.#auth.isSessionAuthenticated(page, options);
+    const defaultProfile = this.#ctx.profile;
+    const effective = defaultProfile !== undefined && options?.profile === undefined
+      ? { ...options, profile: defaultProfile }
+      : options;
+    return authFn.isSessionAuthenticated(page, effective);
   }
   public checkLiveUid(uid: string, options?: CheckLiveUidsOptions): Promise<LiveCheckResult> {
-    return this.#auth.checkLiveUid(uid, options);
+    return authFn.checkLiveUid(this.#ctx, uid, options);
   }
   public checkLiveUids(uids: readonly string[], options?: CheckLiveUidsOptions): Promise<LiveCheckResult[]> {
-    return this.#auth.checkLiveUids(uids, options);
+    return authFn.checkLiveUids(this.#ctx, uids, options);
   }
   public verifyScrapingWarning(options?: DomainCallOptions): Promise<VerifyScrapingWarningResult> {
-    return this.#auth.verifyScrapingWarning(options);
+    return authFn.verifyScrapingWarning(this.#ctx, options);
   }
   public detectCheckpointFromUrl(url: string, extraRules?: readonly CheckpointPatternRule[]): CheckpointDetectionResult {
-    return this.#auth.detectCheckpointFromUrl(url, extraRules);
+    return authFn.detectCheckpointFromUrl(url, extraRules);
   }
   public inspectPageCheckpoint(page: PageDriver, extraRules?: readonly CheckpointPatternRule[]): Promise<CheckpointDetectionResult> {
-    return this.#auth.inspectPageCheckpoint(page, extraRules);
+    return authFn.inspectPageCheckpoint(page, extraRules);
   }
   public resolvePageUrl(page: PageDriver): Promise<string> {
-    return this.#auth.resolvePageUrl(page);
+    return authFn.resolvePageUrl(page);
   }
   public readErrorContext(error: unknown): string | undefined {
-    return this.#auth.readDetailErrorContext(error);
+    return authFn.readDetailErrorContext(error);
   }
   public generate2faCode(secret: string, options?: TotpOptions): TotpGenerationResult {
-    return this.#auth.generateTwoFactorCode(secret, options);
+    return authFn.generateTwoFactorCode(secret, options);
   }
   public get2faCode(secret: string, options?: TotpOptions): string {
-    return this.#auth.getTwoFactorCode(secret, options);
+    return authFn.getTwoFactorCode(secret, options);
   }
   public normalize2faSecret(secret: string): string {
-    return this.#auth.normalizeTwoFactorSecret(secret);
+    return authFn.normalizeTwoFactorSecret(secret);
   }
   public parseCookieString(options: ParseCookieStringOptions, profile?: WireProfile): PageCookie[] {
-    return this.#auth.parseCookieString(options, profile);
+    return authFn.parseCookieString(options, profile ?? this.#ctx.profile);
   }
   public formatCookieHeader(cookies: readonly PageCookie[], domainFilter?: string): string {
-    return this.#auth.formatCookieHeader(cookies, domainFilter);
+    return authFn.formatCookieHeader(cookies, domainFilter);
   }
   public getPageCookieString(options: GetCookieStringOptions): Promise<string> {
-    return this.#auth.getPageCookieString(options);
+    return authFn.getPageCookieString(options);
   }
   public applyCookiesToPage(page: PageDriver, cookies: string | readonly PageCookie[], options?: ApplyCookiesOptions): Promise<readonly PageCookie[]> {
-    return this.#auth.applyCookiesToPage(page, cookies, options);
+    const defaultProfile = this.#ctx.profile;
+    const effective = defaultProfile !== undefined && options?.profile === undefined
+      ? { ...options, profile: defaultProfile }
+      : options;
+    return authFn.applyCookiesToPage(page, cookies, effective);
   }
   public resolveDefaultCookieDomain(profile?: WireProfile): string {
-    return this.#auth.resolveDefaultCookieDomain(profile);
+    return authFn.resolveDefaultCookieDomain(profile ?? this.#ctx.profile);
   }
 }
 
-/** Familiar profile, security, privacy, and contact management API wrapper over `AccountDomain`. */
+/** Profile, security, privacy, and contact management API bound directly to `DomainContext`. */
 export class AccountApi {
-  readonly #account: AccountDomain;
-  public constructor(account: AccountDomain) { this.#account = account; }
+  readonly #ctx: DomainContext;
+  public constructor(ctx: DomainContext) { this.#ctx = ctx; }
 
   public getCurrentUserId(options?: DomainCallOptions): string {
-    return this.#account.resolveActorId(options);
+    return accountFn.resolveActorId(this.#ctx, options);
   }
   public scanProfileHeader(uid: string, options?: DomainCallOptions): Promise<ProfileHeaderInfo> {
-    return this.#account.getProfileHeader(uid, options);
+    return accountFn.getProfileHeader(this.#ctx, uid, options);
   }
   public getInfoHoverCard(uid: string, options?: DomainCallOptions): Promise<ProfileHovercardInfo> {
-    return this.#account.getProfileHovercard(uid, options);
+    return accountFn.getProfileHovercard(this.#ctx, uid, options);
   }
   public scanInfoSection(uid: string, routeType: ProfileRouteType, options?: BulkRouteTokenOptions): Promise<unknown> {
-    return this.#account.getProfileAboutSection(uid, routeType, options);
+    return accountFn.getProfileAboutSection(this.#ctx, uid, routeType, options);
   }
   public scanProfileInfoSections(uid: string, routeTypes: readonly ProfileRouteType[], options?: BulkRouteTokenOptions): Promise<ProfileInfoSectionsResult> {
-    return this.#account.getProfileInfoSections(uid, routeTypes, options);
+    return accountFn.getProfileInfoSections(this.#ctx, uid, routeTypes, options);
   }
   public scanProfileOverview(uid: string, options?: BulkRouteTokenOptions & { readonly includeOverview?: boolean; readonly includeBasicInfo?: boolean }): Promise<ProfileOverviewResult> {
-    return this.#account.getProfileOverview(uid, options);
+    return accountFn.getProfileOverview(this.#ctx, uid, options);
   }
   public scanBirthday(uid: string, options?: BulkRouteTokenOptions): Promise<string> {
-    return this.#account.getProfileBirthday(uid, options);
+    return accountFn.getProfileBirthday(this.#ctx, uid, options);
   }
   public getFriendCount(uid: string, options?: DomainCallOptions): Promise<{ readonly text: string | undefined; readonly count: number }> {
-    return this.#account.getProfileFriendCount(uid, options);
+    return accountFn.getProfileFriendCount(this.#ctx, uid, options);
   }
   public scanCreateDate(pageId: string, options?: DomainCallOptions): Promise<number | null> {
-    return this.#account.getProfileCreationDate(pageId, options);
+    return accountFn.getProfileCreationDate(this.#ctx, pageId, options);
   }
   public scanProfileByKeyword(keyword: string, options?: ScanPaginationOptions): Promise<PaginateCursorResult<Record<string, unknown>>> {
-    return this.#account.searchProfiles(keyword, options);
+    return accountFn.searchProfiles(this.#ctx, keyword, options);
   }
   public scanProfileFollowers(uid: string, options?: ScanPaginationOptions): Promise<PaginateCursorResult<Record<string, unknown>>> {
-    return this.#account.listProfileFollowers(uid, options);
+    return accountFn.listProfileFollowers(this.#ctx, uid, options);
   }
   public scanProfileFollowing(uid: string, options?: ScanPaginationOptions): Promise<PaginateCursorResult<Record<string, unknown>>> {
-    return this.#account.listProfileFollowing(uid, options);
+    return accountFn.listProfileFollowing(this.#ctx, uid, options);
   }
   public scanProfileFriends(uid: string, search?: string, options?: ScanPaginationOptions): Promise<PaginateCursorResult<Record<string, unknown>>> {
-    return this.#account.listProfileFriends(uid, search, options);
+    return accountFn.listProfileFriends(this.#ctx, uid, search, options);
   }
   public scanProfileImages(uid: string, options?: ScanPaginationOptions): Promise<PaginateCursorResult<ProfileImageEntry>> {
-    return this.#account.listProfilePhotos(uid, options);
+    return accountFn.listProfilePhotos(this.#ctx, uid, options);
   }
   public scanOwnedPages(options?: ScanPaginationOptions): Promise<PaginateCursorResult<OwnedPageEntry>> {
-    return this.#account.listOwnedPages(options);
+    return accountFn.listOwnedPages(this.#ctx, options);
   }
   public scanAccountFriends(uid?: string, options?: ScanPaginationOptions): Promise<PaginateCursorResult<BasicFriendEntry>> {
-    return this.#account.listAccountFriends(uid, options);
+    return accountFn.listAccountFriends(this.#ctx, uid, options);
   }
   public validateName(input: UpdateNameInput, options?: DomainCallOptions): Promise<MutationOutcome> {
-    return this.#account.validateProfileName(input, options);
+    return accountFn.validateProfileName(this.#ctx, input, options);
   }
   public changeName(input: UpdateNameInput, options?: DomainCallOptions): Promise<MutationOutcome> {
-    return this.#account.updateProfileName(input, options);
+    return accountFn.updateProfileName(this.#ctx, input, options);
   }
   public changeBio(bio: string, options?: DomainCallOptions): Promise<MutationOutcome> {
-    return this.#account.updateProfileBio(bio, options);
+    return accountFn.updateProfileBio(this.#ctx, bio, options);
   }
   public changeAvatar(input: UpdateAvatarInput, options?: DomainCallOptions): Promise<MutationOutcome> {
-    return this.#account.updateProfileAvatar(input, options);
+    return accountFn.updateProfileAvatar(this.#ctx, input, options);
   }
   public changeCover(input: UpdateCoverInput, options?: DomainCallOptions): Promise<MutationOutcome> {
-    return this.#account.updateProfileCover(input, options);
+    return accountFn.updateProfileCover(this.#ctx, input, options);
   }
   public changeGender(gender: string, options?: DomainCallOptions): Promise<MutationOutcome> {
-    return this.#account.updateProfileGender(gender, options);
+    return accountFn.updateProfileGender(this.#ctx, gender, options);
   }
   public changeWebsite(website: string, options?: DomainCallOptions): Promise<MutationOutcome> {
-    return this.#account.updateProfileWebsite(website, options);
+    return accountFn.updateProfileWebsite(this.#ctx, website, options);
   }
   public changeAddress(cityQueryOrId: string, options?: DomainCallOptions): Promise<MutationOutcome> {
-    return this.#account.updateProfileAddress(cityQueryOrId, options);
+    return accountFn.updateProfileAddress(this.#ctx, cityQueryOrId, options);
   }
   public lockProfile(enable: boolean, options?: DomainCallOptions): Promise<MutationOutcome> {
-    return this.#account.setProfileLock(enable, options);
+    return accountFn.setProfileLock(this.#ctx, enable, options);
   }
   public switchProfile(options: SwitchActorOptions): Promise<SwitchActorResult> {
-    return this.#account.switchActor(options);
+    return accountFn.switchActor(this.#ctx, options);
   }
   public reauthenticatePassword(password: string, options?: DomainCallOptions): Promise<MutationOutcome> {
-    return this.#account.reauthenticatePassword(password, options);
+    return accountFn.reauthenticatePassword(this.#ctx, password, options);
   }
   public getAuthChallengeOptions(encryptedContext: string, options?: DomainCallOptions): Promise<TwoStepChallengeInfo> {
-    return this.#account.getTwoStepVerificationOptions(encryptedContext, options);
+    return accountFn.getTwoStepVerificationOptions(this.#ctx, encryptedContext, options);
   }
   public verifyAuthChallenge(challenge: TwoStepChallengeInfo, options?: DomainCallOptions & { readonly twoFactorSecret?: string; readonly codeTimeoutMs?: number }): Promise<boolean> {
-    return this.#account.verifyTwoStepChallenge(challenge, options);
+    return accountFn.verifyTwoStepChallenge(this.#ctx, challenge, options);
   }
   public isSecurityChangeBlocked(options?: DomainCallOptions): Promise<boolean> {
-    return this.#account.isSecurityChangeBlocked(options);
+    return accountFn.isSecurityChangeBlocked(this.#ctx, options);
   }
   public changePassword(options: ChangePasswordOptions): Promise<MutationOutcome> {
-    return this.#account.changePassword(options);
+    return accountFn.changePassword(this.#ctx, options);
   }
   public getDeviceSessions(options?: DomainCallOptions): Promise<DeviceSession[]> {
-    return this.#account.listDeviceSessions(options);
+    return accountFn.listDeviceSessions(this.#ctx, options);
   }
   public logoutDevices(sessionIds?: readonly string[], options?: DomainCallOptions & { readonly logoutAll?: boolean }): Promise<MutationOutcome> {
-    return this.#account.logoutDevices(sessionIds, options);
+    return accountFn.logoutDevices(this.#ctx, sessionIds, options);
   }
   public logoutAllDevices(options?: DomainCallOptions): Promise<MutationOutcome> {
-    return this.#account.logoutDevices(undefined, buildLogoutAllOptions(options));
+    return accountFn.logoutDevices(this.#ctx, undefined, buildLogoutAllOptions(options));
   }
   public change2fa(options?: DomainCallOptions & { readonly force?: boolean; readonly codeTimeoutMs?: number }): Promise<TwoFactorRotationResult> {
-    return this.#account.rotateTwoFactorSecret(options);
+    return accountFn.rotateTwoFactorSecret(this.#ctx, options);
   }
   public changePrivacyToggle(nodeId: string, value: boolean, options?: DomainCallOptions): Promise<MutationOutcome> {
-    return this.#account.updatePrivacyToggle(nodeId, value, options);
+    return accountFn.updatePrivacyToggle(this.#ctx, nodeId, value, options);
   }
   public changePrivacy(options: ChangePrivacyOptions): Promise<MutationOutcome> {
-    return this.#account.updatePrivacySetting(options);
+    return accountFn.updatePrivacySetting(this.#ctx, options);
   }
   public changePostPrivacy(storyId: string, state: PrivacyState, options?: DomainCallOptions): Promise<MutationOutcome> {
-    return this.#account.updatePostPrivacy(storyId, state, options);
+    return accountFn.updatePostPrivacy(this.#ctx, storyId, state, options);
   }
   public getEmailsAndPhones(options?: DomainCallOptions): Promise<ContactPoint[]> {
-    return this.#account.listContactPoints(options);
+    return accountFn.listContactPoints(this.#ctx, options);
   }
   public removeContact(contactPoint: string, options?: DomainCallOptions & { readonly contactPointType?: 'EMAIL' | 'PHONE_NUMBER'; readonly password?: string }): Promise<MutationOutcome> {
-    return this.#account.deleteContactPoint(contactPoint, options);
+    return accountFn.deleteContactPoint(this.#ctx, contactPoint, options);
   }
   public removeUnusedEmails(options: RemoveUnusedContactsOptions): Promise<RemoveContactsSummary> {
-    return this.#account.removeUnusedEmails(options);
+    return accountFn.removeUnusedEmails(this.#ctx, options);
   }
 }
 
-/** Familiar work, education, and locale settings API wrapper over `AccountDomain`. */
+/** Work, education, and locale settings API bound directly to `DomainContext`. */
 export class SettingApi {
-  readonly #account: AccountDomain;
-  public constructor(account: AccountDomain) { this.#account = account; }
+  readonly #ctx: DomainContext;
+  public constructor(ctx: DomainContext) { this.#ctx = ctx; }
 
   public searchProfileHubs(section: 'WORK_HISTORY' | 'HIGH_SCHOOL' | 'COLLEGE', query: string, options?: DomainCallOptions): Promise<HubEntry[]> {
-    return this.#account.searchProfileHubs(section, query, options);
+    return accountFn.searchProfileHubs(this.#ctx, section, query, options);
   }
   public changeJob(employerQuery: string, options?: UpdateWorkOptions): Promise<MutationOutcome> {
-    return this.#account.updateWorkExperience(employerQuery, options);
+    return accountFn.updateWorkExperience(this.#ctx, employerQuery, options);
   }
   public changeEducation(schoolQuery: string, options?: UpdateEducationOptions): Promise<MutationOutcome> {
-    return this.#account.updateEducationExperience(schoolQuery, options);
+    return accountFn.updateEducationExperience(this.#ctx, schoolQuery, options);
   }
+  /** Updates account UI locale via `account.updateLanguageLocale` and returns a boolean success flag (see also `PostApi.setLocale`). */
   public changeLanguage(locale: string, options?: DomainCallOptions): Promise<boolean> {
-    return this.#account.updateLanguageLocale(locale, options);
+    return accountFn.updateLanguageLocale(this.#ctx, locale, options);
   }
 }
